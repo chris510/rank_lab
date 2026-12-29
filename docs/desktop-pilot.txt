@@ -1,0 +1,40 @@
+RankLab v0.3.0  /  personal pilot
+
+Extract the ZIP. On Windows x64 open RankLab.exe. On an Apple silicon
+Mac open RankLab.command. Keep the terminal open. If the browser does
+not open, paste the printed address into Edge or Chrome. Stop the app
+with Ctrl+C in the terminal.
+
+These are experimental builds without publisher signatures or macOS
+notarization. If your OS blocks the app, you can build from the source
+at https://github.com/chris510/rank_lab using Go. From that directory,
+run go run . in Terminal or PowerShell.
+
+Start with Practice and pick a champion and focus. For a test, review
+the first comparable trade between minutes 3 and 8, even in wins.
+An empty Journal offers a sample with synthetic data.
+
+To record, try a short unranked test first. Choose Record window in a
+supported desktop browser. Select the game window, confirm the preview,
+then start. Only a single window is accepted. There is no audio or Riot
+integration. Use Stop recording, download the file to keep it and choose
+Review recording. The experimental memory buffer stops near 1 GB or 45
+minutes. Do not close or refresh the tab before downloading. A crash or
+a closed tab can lose the recording. Check the saved file for black frames
+and compare performance before relying on this for ranked games.
+
+You can also open an existing local recording or use notes alone.
+Choose a decision, mark it, and replay the lead-up. Answer before
+watching the outcome. Save one observation and one action to try again.
+Next session, recall the cue, then judge its use after playing. Choose
+No opportunity or Unclear when appropriate.
+
+Use Journal to filter by time and matchup. Check the report and any
+images before sharing. Chat and player names can be visible in footage.
+Downloads stay on disk after you clear the journal.
+
+The desktop journal is in the RankLab folder under %APPDATA% on Windows
+or ~/Library/Application Support on Mac. Back up this folder with the
+app stopped. This is separate from the private site, which saves to
+browser storage. Journals do not sync. The JSON export is for inspection.
+Neither the journal nor the exports are encrypted by this app.

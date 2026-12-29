@@ -1,3 +1,5 @@
+import {browserOnly, browserJournal} from './storage.mjs';
+import {recorder} from './recorder.mjs';
 import {framePreview} from './frames.mjs';
 import {analyze, day, followupText, gameLine, key, matchup, outcome, report} from './progress.mjs';
 const $ = id => document.getElementById(id);
@@ -9,6 +11,7 @@ let submission;
 let saving = false;
 
 async function api(method = 'GET', data) {
+  if (browserOnly) return browserJournal(method, data);
   const res = await fetch('/sessions', {
     method, body: JSON.stringify(data),
     headers: {'X-RankLab': document.querySelector('meta[name="token"]').content,
@@ -18,6 +21,13 @@ async function api(method = 'GET', data) {
   if (method === 'GET') return res.json();
 }
 
+$('storage').onclick = () => $('storageDialog').showModal();
+if (browserOnly) {
+  set('storage','This browser');
+  set('locationText','Completed sessions are stored in this browser profile only. This journal is separate from the desktop app. Clearing browser data removes it. Export JSON before clearing storage. Videos stay on this device.');
+}
+recorder(openFile, download);
+
 function failure(err) {
   set('error', err.message);
   show('error', true);
@@ -26,6 +36,7 @@ function failure(err) {
 
 function screen(id) {
   for (const step of ['recap', 'review', 'done']) show(step, step === id);
+  show('useClip', id === 'review');
   window.scrollTo(0, 0);
 }
 
@@ -47,6 +58,11 @@ function practice() {
   show('grade', false);
   show('prior', entries.length > 0);
   show('next', true);
+  show('thinking', true);
+  $('original').open = false;
+  $('decision').classList.remove('second');
+  $('record').disabled = false;
+  $('useClip').disabled = false;
   show('warning', false);
   show('reflection', false);
   set('mediaInfo', emptyMessage);
@@ -142,6 +158,7 @@ function resetMedia(message = emptyMessage) {
   show('empty', true);
   show('video', false);
   show('tools', false);
+  show('timeline', false);
   show('frames', false);
   $('mark').disabled = $('lead').disabled = $('after').disabled = true;
   set('mediaInfo', message);
@@ -149,6 +166,29 @@ function resetMedia(message = emptyMessage) {
 function duration(el) {
   return Math.round(el.duration * 1000);
 }
+// Some browser-recorded WebM files omit duration. Seek to the end to
+// discover it before setting an evidence window, then rewind.
+async function readDuration(el) {
+  if (el.duration === Infinity) {
+    await new Promise(resolve => {
+      const done = () => {
+        el.removeEventListener('seeked', done);
+        clearTimeout(timeout);
+        resolve();
+      };
+      const timeout = setTimeout(done, 8000);
+      el.addEventListener('seeked', done);
+      el.currentTime = 86401;
+    });
+    if (Number.isFinite(el.duration)) el.currentTime = 0;
+  }
+  return duration(el);
+}
+$('seek').oninput = () => { video.pause(); video.currentTime = Number(value('seek')); };
+video.ontimeupdate = () => {
+  $('seek').value = video.currentTime;
+  set('position', clock(video.currentTime*1000) + ' / ' + clock(duration(video)));
+};
 function openFile(file) {
   if (!file || !$('reflection').hidden) return;
   resetMedia('Opening local recording…');
@@ -160,11 +200,15 @@ function openFile(file) {
     if (video.src === url) resetMedia('Cannot play that file. Try H.264 MP4 or continue with notes.');
   };
   video.onerror = fail;
-  video.onloadedmetadata = () => {
+  video.onloadedmetadata = async () => {
+    const ms = await readDuration(video);
     if (video.src !== url) return;
-    const ms = duration(video);
     if (!video.videoWidth || !Number.isFinite(ms) || ms <= 0 || ms > 86400000) return fail();
     media = {Name: file.name, DurationMS: ms};
+    $('seek').max = ms / 1000;
+    $('seek').value = 0;
+    show('timeline', true);
+    set('position', '0:00 / ' + clock(ms));
     $('mark').disabled = false;
     set('mediaInfo', file.name + ' · Seek to the decision, then mark it.');
   };
@@ -177,6 +221,7 @@ $('mark').onclick = () => {
   video.pause();
   if (evidence) {
     evidence = null;
+    show('timeline', true);
     video.controls = true;
     $('lead').disabled = true;
     set('mark', 'Mark decision');
@@ -192,6 +237,7 @@ $('mark').onclick = () => {
   set('mediaInfo', rangeText(evidence));
   $('lead').disabled = point === 0;
   video.controls = false;
+  show('timeline', false);
   set('mark', 'Adjust marker');
 };
 $('open').onclick = () => $('file').click();
@@ -248,6 +294,11 @@ $('next').onclick = () => {
   $('choice').readOnly = true;
   $('mark').disabled = true;
   show('next', false);
+  show('thinking', false);
+  set('originalText',value('choice'));
+  $('decision').classList.add('second');
+  $('record').disabled = true;
+  $('useClip').disabled = true;
   show('reflection', true);
   show('reuse', key(entries[0]?.Champion) === key(value('champ')) && entries[0]?.Focus === value('focus'));
   if (evidence) {
@@ -399,6 +450,24 @@ function releaseReplays() {
   $('entries').replaceChildren();
 }
 
+let sample = false;
+function sampleJournal() {
+  const now = new Date();
+  return ['Ahri','Lux','Ahri','Syndra','Azir'].map((Opponent,i) => ({
+    ID: String(i+1), Previous: i ? String(i) : '', SavedAt: new Date(now.getTime()-(4-i)*86400000).toISOString(),
+    Champion:'Zed', Opponent, Focus:'Trading', Cue:'Before using W to trade, name my escape route.',
+    Games:1, Game:1, Prompt:specific['zed/Trading'], Choice:['Wait until I can see the jungler.','Trade from behind the wave.','Keep W until I see charm.','Stay near the warded side.','Take a short trade.'][i],
+    Observation:['I had no vision in river.','The wave was pushing back.','I had a clear exit.','My ward expired before the trade.','I had room to disengage.'][i],
+    CS10: [60,66,73,64,71][i], Result:i%2?'loss':'win', Verdict:i%2?'change':'keep',
+    Rating:i?'remembered':'', Recall:i?'Check the escape route.':'', Outcome:['','missed','applied','none','applied'][i]
+  })).reverse();
+}
+$('sample').onclick = () => {
+  sample = !sample;
+  entries = sample ? sampleJournal() : [];
+  set('sample', sample ? 'Exit sample journal' : 'Explore sample journal');
+  switchTab(true);
+};
 function renderJournal() {
   releaseReplays();
   const view = analyze(entries, {
@@ -406,10 +475,12 @@ function renderJournal() {
     Opponent: value('byOpponent'), Focus: value('byFocus')
   });
   const hasRows = view.rows.length > 0;
-  show('actions', entries.length > 0);
+  show('actions', entries.length > 0 && !sample);
+  show('sample', !entries.length || sample);
+  document.querySelector('#journal h1').textContent = sample ? 'Sample journal' : 'Journal';
   show('filters', entries.length > 0);
   show('insights', hasRows);
-  show('prepare', hasRows);
+  show('prepare', hasRows && !sample);
   show('emptyJournal', !hasRows);
   set('emptyJournal', entries.length ? 'No matching reviews. Try a different time range or reset the filters.' :
     'Your first saved session will appear here.');
@@ -452,6 +523,11 @@ $('reportDialog').onclose = () => { $('reportText').value = ''; };
 
 function switchTab(journal) {
   video.pause();
+  if (!journal && sample) {
+    sample = false;
+    entries = [];
+    set('sample','Explore sample journal');
+  }
   if (journal) {
     fillOptions('byChamp', 'Champion', 'All champions');
     fillOptions('byOpponent', 'Opponent', 'All opponents');
@@ -461,6 +537,7 @@ function switchTab(journal) {
   $('journalTab').setAttribute('aria-pressed', String(journal));
   $('practiceTab').setAttribute('aria-pressed', String(!journal));
   show('journal', journal);
+  show('useClip', !journal && !$('review').hidden);
   show('practice', !journal);
   document.title = journal ? 'RankLab · Journal' : 'RankLab · Practice';
 }
@@ -469,7 +546,7 @@ $('practiceTab').onclick = () => switchTab(false);
 $('download').onclick = () => download('ranklab-journal.json', JSON.stringify(entries, null, 2), 'application/json');
 function download(name, content, type) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.href = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], {type}));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);

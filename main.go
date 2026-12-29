@@ -27,7 +27,7 @@ var assets embed.FS
 
 func main() {
 	data := flag.String("data", "", "directory for the private journal")
-	launch := flag.Bool("open", runtime.GOOS == "windows", "open the practice tab on Windows")
+	launch := flag.Bool("open", runtime.GOOS == "windows" || runtime.GOOS == "darwin", "open the practice tab")
 	flag.Parse()
 	if *data == "" {
 		dir, err := os.UserConfigDir()
@@ -55,10 +55,15 @@ func main() {
 	}
 	server := http.Server{Handler: app(db, host, hex.EncodeToString(key[:])), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second}
 	fmt.Printf("Open http://%s in your browser. Press Ctrl+C to stop.\n", host)
-	if *launch && runtime.GOOS == "windows" {
+	if *launch && (runtime.GOOS == "windows" || runtime.GOOS == "darwin") {
 		// The URL only contains the loopback address and a system-assigned port.
 		go func() {
-			if err := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", "http://"+host+"/").Run(); err != nil {
+			url := "http://" + host + "/"
+			command := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url)
+			if runtime.GOOS == "darwin" {
+				command = exec.Command("/usr/bin/open", url)
+			}
+			if err := command.Run(); err != nil {
 				log.Print("Open the address above in your browser.")
 			}
 		}()
@@ -97,10 +102,10 @@ func app(db *sql.DB, host, key string) http.Handler {
 		case "/":
 			h.Set("Content-Type", "text/html; charset=utf-8")
 			io.WriteString(w, page)
-		case "/app.js", "/progress.mjs", "/frames.mjs":
+		case "/app.js", "/progress.mjs", "/frames.mjs", "/recorder.mjs", "/storage.mjs":
 			h.Set("Content-Type", "text/javascript; charset=utf-8")
 			files.ServeHTTP(w, r)
-		case "/styles.css":
+		case "/styles.css", "/ridge.svg":
 			files.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)

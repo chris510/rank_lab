@@ -10,12 +10,14 @@
 </head>
 <body>
 <header><div class="wrap bar">
-  <strong class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#70e2ff" d="M0 26 13 4h8L8 26zm13 0 10-17 4 7-6 10zm12 0 4-7 3 7z"/></svg>RankLab</strong>
-  <nav><button id="practiceTab" aria-pressed="true">Practice</button><button id="journalTab" aria-pressed="false">Journal</button></nav>
-  <span class="local">On this device</span>
+  <strong class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#79aaFF" d="M0 26 13 4h8L8 26zm13 0 10-17 4 7-6 10zm12 0 4-7 3 7z"/></svg>RankLab</strong>
+  <nav><button id="practiceTab" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Practice</button><button id="journalTab" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 8h4m-4 4h4m-4 4h4m4-8h5m-5 4h5"/></svg>Journal</button></nav>
+  <div class="storage"><button id="storage" class="local">On this device</button></div>
 </div></header>
 <main class="wrap">
   <p id="error" role="alert" hidden></p>
+  <div id="captureStatus" hidden role="status"></div>
+  <div id="clipBar" class="row" hidden><button id="useClip">Review recording</button><button id="saveClip">Download video</button><button id="discardClip">Discard copy</button></div>
   <section id="practice" hidden>
     <div id="recap" class="narrow panel" hidden>
       <small>Before you queue</small>
@@ -28,13 +30,14 @@
         <label>How close were you?
           <select id="rating"><option value="">Choose one</option><option value="remembered">Remembered</option><option value="partial">Partly remembered</option><option value="forgot">Forgot</option></select>
         </label>
-        <button class="primary" id="continue" disabled>Start practice →</button>
+        <button class="primary" id="continue" disabled>Start practice</button>
       </div>
     </div>
     <div id="review" hidden>
+      <div class="heading row top"><div>
       <small id="sessionNo"></small>
-      <h1>Review one decision</h1>
-      <p>Pick a focus before you queue. After your games, revisit one moment and set your next cue.</p>
+      <h1>Review a decision</h1></div>
+      <button id="record"><i></i>Record window</button></div>
       <aside id="prior" hidden><strong>Previous cue</strong><span id="priorText"></span>
         <label>At the first comparable opportunity, did you use it?
           <select id="outcome"><option value="">After playing, choose one</option><option value="applied">Applied</option><option value="missed">Missed</option><option value="none">No opportunity</option><option value="unclear">Unclear</option></select>
@@ -43,7 +46,7 @@
       <div id="context" class="row">
         <label>Champion<input id="champ" list="champions" value="Zed" maxlength="40" autocomplete="off"></label>
         <datalist id="champions"><option value="Zed"><option value="Akali"><option value="Anivia"></datalist>
-        <label>Lane opponent<input id="opponent" placeholder="Optional" maxlength="40" list="opponents" autocomplete="off"></label>
+        <label>Opponent<input id="opponent" placeholder="Optional" maxlength="40" list="opponents" autocomplete="off"></label>
         <datalist id="opponents"></datalist>
         <label>Practice focus<select id="focus"><option>Trading</option><option>Wave management</option><option>Teamfighting</option><option>Rotations</option><option>Jungle tracking</option><option>Recall timing</option><option>Mechanics</option></select></label>
         <label>Session<select id="games"><option value="1">1 game</option><option value="2">2 games</option></select></label>
@@ -57,25 +60,31 @@
         <div>
           <div id="player">
             <div id="empty">
-              <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M19 15 33 24 19 33Z" fill="currentColor"/></svg>
-              <button id="open">Open recording</button>
-              <span>Or drop a local video here</span>
+              <div class="footage"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Game footage</div>
+              <div class="openRow"><button id="open"><svg viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 15V4m-5 5 5-5 5 5"/></svg>Open recording</button>
+              <span>or drop a video here</span></div>
             </div>
             <input id="file" type="file" accept="video/*,.mkv" hidden>
             <video id="video" playsinline controls hidden></video>
             <div id="tools" class="row" hidden>
               <button id="mark">Mark decision</button><button id="lead" disabled>Watch lead-up</button><button id="after" disabled>Watch outcome</button><button id="frames" hidden>Preview frames</button><button id="remove">Remove</button>
             </div>
-            <p id="mediaInfo" role="status">Video is optional. You can review from memory. Your footage stays on this device.</p>
+            <p id="mediaInfo" role="status">No recording? You can review from memory.</p>
+            <div id="timeline" hidden><label for="seek">Decision point</label><output id="position"></output><input id="seek" type="range" min="0" step="0.1" value="0"></div>
           </div>
         </div>
         <form class="panel" id="decision">
-          <small>01 &nbsp; Before the outcome</small>
+          <div class="steps"><span id="stepA">Decision</span><b></b><span id="stepB">Reflection</span></div>
+          <div id="thinking">
+          <small>Before the outcome</small>
           <h2 id="prompt"></h2>
           <label>Your decision<textarea id="choice" required rows="3" maxlength="600" placeholder="What would you do, and why?"></textarea></label>
-          <button type="button" id="next" class="primary">Review outcome →</button>
+          <button type="button" id="next" class="primary">Review outcome</button>
+          </div>
           <div id="reflection" hidden>
-            <small>02 &nbsp; After the outcome</small>
+            <small>After the outcome</small>
+            <h2>What would you take into your next game?</h2>
+            <details id="original"><summary>Your decision</summary><p id="originalText"></p></details>
             <label>What did you notice?<textarea id="observation" rows="2" maxlength="600" placeholder="Which signal mattered before the play?"></textarea></label>
             <label>Would you repeat this decision?
               <select id="verdict"><option value="">Optional</option><option value="keep">Yes, repeat it</option><option value="change">No, change it</option><option value="unsure">Unsure</option></select>
@@ -98,7 +107,7 @@
       <blockquote id="savedCue"></blockquote>
       <p id="cueStats" hidden></p>
       <p>Come back before you queue again to test your recall.</p>
-      <button class="primary" id="again">Start next session →</button>
+      <button class="primary" id="again">Start next session</button>
     </div>
   </section>
   <section id="journal" hidden>
@@ -119,6 +128,7 @@
       <div class="row"><button id="cancelReport">Cancel</button><button class="primary" id="saveReport">Download text</button></div>
     </dialog>
     <p id="emptyJournal" hidden></p>
+    <button id="sample" hidden>Explore sample journal</button>
     <div id="insights" hidden>
       <div id="metrics"></div>
       <p id="pattern" hidden></p>
@@ -133,6 +143,18 @@
     <div id="entries"></div>
     <div class="row" id="actions"><button id="download">Export full journal (JSON)</button><button id="erase">Erase all sessions</button></div>
   </section>
+  <dialog id="storageDialog">
+    <small>Privacy</small><h2>Where your practice lives</h2>
+    <p id="locationText">Completed sessions stay in SQLite on this computer. This journal is separate from other devices and browser journals. Videos stay in the files you choose. Closing this tab loses unsaved work.</p>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <dialog id="recordDialog">
+    <small>Experimental recorder</small><h2>Record the game window</h2>
+    <p>Choose the League game window in the browser picker. Confirm the preview before recording. RankLab rejects tabs and entire screens. Audio is off.</p>
+    <video id="source" autoplay muted playsinline hidden></video>
+    <p id="recordMessage" role="status">Keep this tab open. Recording stops at about 1 GB or 45 minutes. Download the video before closing this page.</p>
+    <div class="row"><button id="cancelCapture">Cancel</button><button class="primary" id="chooseWindow">Choose window</button><button class="primary" id="begin" hidden>Start recording</button></div>
+  </dialog>
   <dialog id="frameDialog">
     <small>Local image export</small>
     <h2>Review the frames</h2>

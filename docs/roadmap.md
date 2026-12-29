@@ -21,6 +21,10 @@ The v0.2 pilot adds optional reviewed-game context, a personal matchup notebook,
 
 **Exit** requires a repeatable two-session test, a usable offline workflow and measured pilot results. If reviews take too long, address seeking and entry friction first. If recall is low, shorten or refine the cue.
 
+## v0.3 · Shared interface and manual recording
+
+Ship a shared review and journal UI for Windows x64, Apple silicon and a private browser build. Validate the manual browser recorder with a synthetic stream first, then test on each real OS. Check picker scope, stop behavior, downloaded file and seeking, dropped frames, GPU and memory pressure. The pilot and M2 hardware gates remain open.
+
 ## M2 · Automate capture and synchronization
 
 Use authenticated OBS control, manual arming and a game-window-only source. Collect allowed events and clock anchors. Support manual bookmarks, reconnects, crash recovery, partial recordings and storage limits. Read local ranges immediately. Add one optional comparison if the time budget permits.

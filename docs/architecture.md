@@ -17,6 +17,14 @@ flowchart LR
 
 Wails and React are possible later packaging and UI choices. Validate Windows playback and user friction before adding that toolchain. Keep Go domain validation independent of the transport. Use versioned transactional SQLite migrations, conditional appends and synthetic tests.
 
+## Shared interface and storage
+
+The Windows and Apple silicon builds use the same embedded assets. The private browser edition uses those assets with a build-time storage flag in place of the token. The IndexedDB adapter performs an atomic head check and append in a single read-write transaction. Never switch to browser storage automatically if the desktop process is unavailable. Browser profiles and desktop databases are independent. No remote journal, automatic sync or cloud media service exists.
+
+## Manual recording experiment
+
+Ask the user to choose and confirm a single window using the browser display picker. Reject unverified surfaces and any audio tracks. Stop tracks when dismissed. Encode locally with MediaRecorder. Retain chunks only in the current tab and stop at roughly 45 minutes or 1 GB of encoded bytes. Browser buffering, keyframe spacing and timer throttling can cause overshoot. Stop on track end. Keep download explicit and warn about loss on tab close. This path is for testing. It has no match detection, native game-source verification, automatic file persistence, recovery or telemetry.
+
 ## Media lifecycle
 
 Select a point in video time, then store a logical interval [max(0, point − 60 s), min(duration, point + 30 s)]. The default lead-up pauses before revealing the outcome. Keep only a recording label, length and offsets. Reselect the file after restarting. Metadata similarity cannot prove identity. Imported originals always belong to the user. Clearing a journal never edits them.
