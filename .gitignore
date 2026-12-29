@@ -1,0 +1,34 @@
+# Local secrets / configuration
+.env
+.env.*
+!.env.example
+*.local.json
+secrets/
+credentials/
+# Personal match data, recordings, generated media and DBs
+/data/
+/recordings/
+/clips/
+/artifacts/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.mkv
+*.mp4
+*.webm
+*.rofl
+# Build and editor artifacts
+node_modules/
+dist/
+build/
+bin/
+coverage/
+*.exe
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
