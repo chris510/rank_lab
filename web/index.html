@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="token" content="__TOKEN__">
+  <title>RankLab · Practice</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <strong class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#70e2ff" d="M0 26 13 4h8L8 26zm13 0 10-17 4 7-6 10zm12 0 4-7 3 7z"/></svg>RankLab</strong>
+  <nav><button id="practiceTab" aria-pressed="true">Practice</button><button id="journalTab" aria-pressed="false">Journal</button></nav>
+  <span class="local">On this device</span>
+</div></header>
+<main class="wrap">
+  <p id="error" role="alert" hidden></p>
+  <section id="practice" hidden>
+    <div id="recap" class="narrow panel" hidden>
+      <small>Before you queue</small>
+      <h1>What was your last cue?</h1>
+      <p>Try to recall the situation and the action. Leave it blank if you can’t remember.</p>
+      <textarea id="recall" aria-label="Your recall" rows="3" maxlength="300" placeholder="When … I will …"></textarea>
+      <button id="reveal" class="primary">Reveal cue</button>
+      <div id="grade" hidden>
+        <blockquote id="lastCue"></blockquote>
+        <label>How close were you?
+          <select id="rating"><option value="">Choose one</option><option value="remembered">Remembered</option><option value="partial">Partly remembered</option><option value="forgot">Forgot</option></select>
+        </label>
+        <button class="primary" id="continue" disabled>Start practice →</button>
+      </div>
+    </div>
+    <div id="review" hidden>
+      <small id="sessionNo"></small>
+      <h1>Review one decision</h1>
+      <p>Pick a focus before you queue. After your games, revisit one moment and set your next cue.</p>
+      <aside id="prior" hidden><strong>Previous cue</strong><span id="priorText"></span>
+        <label>At the first comparable opportunity, did you use it?
+          <select id="outcome"><option value="">After playing, choose one</option><option value="applied">Applied</option><option value="missed">Missed</option><option value="none">No opportunity</option><option value="unclear">Unclear</option></select>
+        </label>
+      </aside>
+      <div id="context" class="row">
+        <label>Champion<input id="champ" list="champions" value="Zed" maxlength="40" autocomplete="off"></label>
+        <datalist id="champions"><option value="Zed"><option value="Akali"><option value="Anivia"></datalist>
+        <label>Practice focus<select id="focus"><option>Trading</option><option>Wave management</option><option>Teamfighting</option><option>Rotations</option></select></label>
+        <label>Session<select id="games"><option value="1">1 game</option><option value="2">2 games</option></select></label>
+        <label id="which" hidden>Review<select id="game"><option value="1">Game 1</option><option value="2">Game 2</option></select></label>
+      </div>
+      <div class="columns">
+        <div>
+          <div id="player">
+            <div id="empty">
+              <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M19 15 33 24 19 33Z" fill="currentColor"/></svg>
+              <button id="open">Open recording</button>
+              <span>Or drop a local video here</span>
+            </div>
+            <input id="file" type="file" accept="video/*,.mkv" hidden>
+            <video id="video" playsinline controls hidden></video>
+            <div id="tools" class="row" hidden>
+              <button id="mark">Mark decision</button><button id="lead" disabled>Watch lead-up</button><button id="after" disabled>Watch outcome</button><button id="remove">Remove</button>
+            </div>
+            <p id="mediaInfo" role="status">Video is optional. You can review from memory. Your footage stays on this device.</p>
+          </div>
+        </div>
+        <form class="panel" id="decision">
+          <small>01 &nbsp; Before the outcome</small>
+          <h2 id="prompt"></h2>
+          <label>Your decision<textarea id="choice" required rows="3" maxlength="600" placeholder="What would you do, and why?"></textarea></label>
+          <button type="button" id="next" class="primary">Review outcome →</button>
+          <div id="reflection" hidden>
+            <small>02 &nbsp; After the outcome</small>
+            <label>What did you notice?<textarea id="observation" rows="2" maxlength="600" placeholder="Which signal mattered before the play?"></textarea></label>
+            <label>Next game cue<textarea id="cue" rows="2" maxlength="180" placeholder="When … I will …"></textarea></label>
+            <button class="primary" id="save">Save session</button>
+          </div>
+          <p id="warning" role="alert" hidden></p>
+        </form>
+      </div>
+    </div>
+    <div class="narrow panel" id="done" hidden>
+      <small>Session saved</small>
+      <h1>Your next cue</h1>
+      <blockquote id="savedCue"></blockquote>
+      <p>Come back before you queue again to test your recall.</p>
+      <button class="primary" id="again">Start next session →</button>
+    </div>
+  </section>
+  <section id="journal" hidden>
+    <small>Practice history</small><h1>Journal</h1>
+    <p id="summary"></p>
+    <div id="entries"></div>
+    <div class="row" id="actions"><button id="download">Export JSON</button><button id="erase">Erase journal</button></div>
+  </section>
+</main>
+</body>
+</html>
