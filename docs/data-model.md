@@ -1,66 +1,32 @@
-# Data model
+# Journal and evidence model
 
-Status: conceptual schema, not migrated · 2026-12-29
+## First release
 
-Use SQLite with migration versions, foreign keys enabled, transactions, and parameterized queries. Separate immutable source data from derived interpretations. Use synthetic fixtures in the repository. All times are UTC ISO-8601 or integer milliseconds (label each field); game and recording times are local to a match/recording.
+The unit of work is a **practice session**. One session covers one or two games and saves one decision. The personal journal uses a single SQLite row per completed session, with a versioned schema, unique submission identifier, predecessor reference, completion time and validated JSON payload. The payload keeps the player's words and the exact prompt together. No model run or Riot match is required.
 
-## Entities
+| Record within a session | Meaning |
+| --- | --- |
+| Context | Champion under review, focus, game count and selected game |
+| Decision | Prompt and revision, choice before outcome, observation after outcome, next cue |
+| Evidence | Optional local filename, media duration and decision point in integer video milliseconds. Derive a bounded 60 s before / 30 s after window |
+| Recall | Response entered before reveal and self-rating against the prior cue |
+| Execution | Applied, missed, no opportunity or unclear, attributed to the prior session's objective |
 
-| Entity | Key / relationships | Important fields |
-| --- | --- | --- |
-| player | internal ID; unique PUUID where available | Riot ID, region, last sync; treat PUUID as personal data |
-| match | unique Riot match ID | queue, patch, start/end UTC, duration, participant list, ingest state |
-| participant | match ID + participant ID | player association, champion ID, role, team, outcome, aggregate stats |
-| frame | match ID + timestamp + participant ID | gold, XP, CS, position, source version and missing fields |
-| capture_session | local UUID; optional match ID | start/end, mode, provider, state, confirmation confidence |
-| recording | recording ID; capture session | path, format, actual duration, bytes, availability, checksum, pinned/retention |
-| clock_sync_point | session/recording ID + sample ID | game_ms, video_ms, monotonic timestamp, observation bounds, discontinuity ID |
-| source_event | unique source + source event key scoped to match/session | type, game_ms, participant IDs, position if known, raw source reference |
-| review_segment | segment ID; match and recording IDs | requested and actual game/video start/end, mapping version/uncertainty, selection rationale, planner version |
-| segment_event | segment + event | event association (many-to-many) |
-| media_artifact | artifact ID; segment | local path, format, duration, bytes, checksum, availability, retention state |
-| job | unique job type + input identity/version | state, attempt count, lease, retry time, error category, output identity |
-| inference_run | ID; match/segment | provider/model/build, prompt/rubric version, inputs/hash, latency, status, validation/cost metadata |
-| coaching_finding | ID; run/match/segment | skill, observed facts, interpretation, action, confidence, coverage, decision alternatives, user review state |
-| finding_evidence | finding + evidence ID | source event/frame/clip reference, precise timestamps, available/removed |
-| practice_opportunity | ID; match/skill | comparable context, opportunity exists, applicable/unknown, observed outcome |
-| mistake_pattern | player + skill + rule version + context grouping | validated findings, comparable opportunity count, trend window, uncertainty |
-| training_goal | player + goal ID | target behavior, measure, context, status, created/updated, evaluation window |
+Session one has no preceding attempt. Later sessions point to the latest saved session. A repeated request with identical ID and data is idempotent. A different payload using the same ID or a stale predecessor must fail. Completed entries are immutable until the user erases the journal. Export before erasing. Drafts and video handles are transient.
 
-Derived analytics should be reproducible from source version + rule version. Do not create fictional fields for ability use, hidden visibility or wave state when the source lacks them. A missing observation is not a negative result.
+**Counts** — keep recall separate from execution. Exclude unclear and no opportunity from the eligible denominator. Show raw coverage. A different champion, cue or scenario can make an attempt inapplicable. Global counts are a journal summary, never a skill score.
 
-## Important invariants
+## Future entities
 
-- A game event's time is not a video offset. A review segment references a specific recording and mapping version.
-- A recording may be unmatched; never auto-merge ambiguous candidates. Match correction updates downstream derived artifacts or marks them stale.
-- Preserve event provenance (live, Match-V5, human, model); don't equate different sources solely on similar timestamps.
-- One match can have no footage or multiple files; one finding can depend on multiple clips/frames/events.
-- Store a measured confidence/coverage reason; model self-confidence alone is not calibrated probability.
-- A user rejection/correction is append-only feedback for evaluation. Keep the original interpretation and current accepted view until deletion.
-- Unique job inputs (stage + source identity + processing/rubric version) enable idempotent results. Re-analysis creates a new version, not duplicate input facts.
-- File deletion must update artifact availability and respect referential integrity. Do not leave a playable link that no longer exists.
-- Keep raw source only where necessary and permitted; retention/deletion controls apply to source and derived data.
+Normalize only when queries or capture require it. Retain immutable source observations apart from subjective findings.
 
-## Trend calculation
+| Group | Invariants |
+| --- | --- |
+| Player, match, participant, frame | Use local IDs plus optional external identifiers. Enrichment may arrive late. Preserve queue, champion, role, patch, region, coverage and source revision |
+| Capture session, recording, clock anchors | One practice session can have multiple matches and recordings. Store time domains explicitly and never interpolate across gaps |
+| Event, review segment, event links | Keep source identity, game time, video time, reason for sampling, decision instant and alignment uncertainty. Keep separate selection for discovery and evaluation |
+| Media artifact and jobs | Pin verified clips before cleanup. Idempotent output by source and version. Missing evidence must stay visibly unavailable |
+| Goals, opportunities and attempts | Follow a versioned goal across sessions. Record context and unknowns, supporting multiple attempts per goal. Index by skill, champion and time |
+| Findings, evidence and corrections | Keep author, timestamps and evidence links, preserve user decisions when external data changes. Never require an inference run for a player-authored observation |
 
-Define denominator and context per skill; e.g. verified risky ability commitments / comparable observed trade opportunities (not deaths per game). Eligibility includes champion, role, patch, matchup and relevant game state when known. Report sample size, time window, unknown/missing coverage and limitations. Small samples are descriptive only. Avoid global averages masquerading as matched reference comparisons.
-
-## Indexes and query paths
-
-Index player → match start, match → event timestamp, record/session → anchors, match → review segments, player → skill/context opportunity, finding → evidence, and job state/next retry. Unique external match IDs and source event keys enforce deduplication. Confirm query plans with realistic synthetic histories before additional indexes. Use migrations and transactional updates for ingest, lease claims and job transitions.
-
-## Example normalized event
-
-```json
-{
-  "match_id": "synthetic-match-001",
-  "source": "match_v5",
-  "source_event_key": "example-kill-1",
-  "type": "champion_kill",
-  "game_ms": 270000,
-  "participants": [2, 7],
-  "provenance": "synthetic_fixture"
-}
-```
-
-Illustrative shape only; real Riot records have source-specific fields and schema revisions. Adapter tests must use documented fields and handle unknown event types without failure.
+Keep monotonically versioned migrations and test upgrades. Use synthetic fixtures. Keep sensitive runtime files outside the public repository.

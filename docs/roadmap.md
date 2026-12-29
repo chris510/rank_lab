@@ -1,74 +1,40 @@
-# Roadmap and acceptance gates
+# RankLab roadmap
 
-Status: not started, except documentation initialization. Deliver thin vertical slices. Timelines are deliberately not specified until hardware and API feasibility are measured.
+The audit moved the learning experiment ahead of match history. Each milestone below has its own test. Hardware and live-service tests can run separately from the offline workflow.
 
-## M0 — Feasibility
+## M0 · Test the premise
 
-Can run pure logic and fixtures now; native testing requires the Windows gaming PC.
+Use [the five-session protocol](product-vision.md#pilot) with one main, a local recording or notes, and a timer. Record one decision and revisit it on the next session. Measure friction before adding automation. Review Riot registration during feasibility and use synthetic fixtures for repository tests.
 
-- [ ] Verify Riot developer registration/key requirements, regional routing and current policies.
-- [ ] Verify Windows/GPU/RAM/storage (Task Manager or nvidia-smi); confirm available VRAM, driver and hardware encoder.
-- [ ] Validate OBS authenticated localhost WebSocket and game-window-only recording. Record a test match or synthetic capture, measure FPS, dropped frames, disk size and stop/recovery behavior.
-- [ ] Verify documented Live Client Data endpoint behavior and collect clock anchors from a test game; check unavailable endpoint/backoff handling.
-- [ ] Validate FFmpeg/ffprobe extraction with synthetic test video and timestamp manifest.
-- [ ] Test local model runtime and model sizes, peak VRAM, output validity and processing latency on a short consented clip.
-- [ ] Document blockers and decide whether OBS, Wails, and the selected inference runtime remain suitable.
+In parallel, [issue #2](https://github.com/chris510/rank_lab/issues/2) covers Windows testing. Confirm game-only capture, playback, seeking, performance and interrupted recordings on the actual machine. A cross-build alone cannot establish these results.
 
-Exit gate: evidence-based feasibility checklist; unavailable Windows hardware does not block M1 offline fixture development. Do not mark GPU or capture tested from a non-Windows workspace.
+## M1 · One complete learning loop
 
-## M1 — Match-history vertical slice (first implementation)
+[Issue #1](https://github.com/chris510/rank_lab/issues/1) covers v0.1 and the pilot.
 
-- [ ] Scaffold Go module, migration runner/SQLite repository, transport boundary; build fixtures and unit tests first.
-- [ ] Normalize synthetic account, matches, participants, frames and events; idempotent imports and missing/unknown event handling.
-- [ ] Implement match history, champion/role grouping, CS/gold trends and source coverage; no model required.
-- [ ] Add minimal desktop UI or local prototype for player profile and match detail using clearly labeled fixtures.
-- [ ] Add Riot account/Match-V5 adapter when authorized key available; timeouts, caching, rate-limits and secrets outside Git.
-- [ ] Add region/Riot ID resolution, recent ranked match pagination/filtering and incremental synchronization without duplicates.
+- Choose a champion, focus and one or two games. Review one primary decision using a local video or notes.
+- Mark a timestamp, replay the lead-up, answer a question before seeing the outcome, then save an observation and one next-game cue.
+- Keep the answer hidden during next-session free recall. Record recall separately from execution. Log applied, missed, no opportunity or unclear.
+- Persist completed sessions across restarts. Support export and deletion. Keep personal data out of the repo.
 
-Exit gate: repeat import of the same fixture yields same facts and metrics; unknown/missing fields handled; UI opens match detail; live API verification is explicitly pending or completed with authorized key, not faked.
+**Exit** requires a repeatable two-session test, a usable offline workflow and measured pilot results. If reviews take too long, address seeking and entry friction first. If recall is low, shorten or refine the cue.
 
-## M2 — Capture and timing
+## M2 · Automate capture and synchronization
 
-- [ ] OBS recorder adapter and manual file import with consent/state controls.
-- [ ] Local game detection, passive event collector, clock anchors, reconnect and crash recovery.
-- [ ] Reconcile live session and post-match record; manual matching fallback.
-- [ ] Benchmark capture on Windows; annotate at least three visual event anchors.
+Use authenticated OBS control, manual arming and a game-window-only source. Collect allowed events and clock anchors. Support manual bookmarks, reconnects, crash recovery, partial recordings and storage limits. Read local ranges immediately. Add one optional comparison if the time budget permits.
 
-Exit gate: record one authorized test match, link correct match ID, recover usable local file and estimate timing accuracy (initial ±1s target), show partial/unmatched state correctly. No live tactical conclusions.
+**Exit** requires a complete Windows test, a verified capture scope, visible error handling and measured timing on independent visual anchors. Test at least three anchors across each file, near start, middle and end. Report individual errors with small samples. Target ±1 second on continuous intervals, and flag gaps.
 
-## M3 — Segment planner and media
+## M3 · Enrich in the background
 
-- [ ] Candidate detection, bookmark/non-event sampling, variable pre/post windows, rank + merge overlapping intervals.
-- [ ] Clip bounds validation and FFmpeg extraction with approximate vs precise mode, provenance and actual timestamps.
-- [ ] Persist durable jobs, retries, leases and temp-file cleanup; restart/idempotency tests.
-- [ ] Build timeline/player view, source discontinuity warnings, configurable local disk cap and deletion controls.
+Bring back the fixture-first history work originally planned for M1. Normalize synthetic Match-V5 participants, frames and events. Verify idempotent reimport, missing fields, remakes and duplicate events. Add authorized incremental account sync, queue confirmation, coverage and champion/role breakdowns. Preserve user work if matching fails. Sample independent lane windows in addition to outcome-driven bookmarks.
 
-Exit gate: generate 3–5 useful clips from a recorded test match; compare with known anchors; retries don't duplicate results, incomplete/missing files do not break the profile.
+**Exit** requires reproducible metrics and no blocked reviews when Riot is unavailable. Reserve live API claims for credentialed tests.
 
-## M4 — Local AI and evidence review
+## M4 · Evaluate optional coaching
 
-- [ ] Mock adapter, local provider adapter and explicit manual export; model selection and runtime resource limits.
-- [ ] Deterministic facts + ordered frame manifests, versioned schemas/rubrics and evidence validation.
-- [ ] Store findings with uncertainty, alternatives and correction/rejection controls.
-- [ ] Benchmark held-out consented clips vs skilled human review; compare 4B vs 8B when hardware permits, measure false claims, abstention, VRAM, latency.
-- [ ] Pause heavy analysis during a new match; degrade to telemetry-only when local model unavailable.
+Start with deterministic prompts and a human baseline. Only evaluate a hosted model after an explicit product decision, cost ceiling and consent design. See [AI analysis](ai-analysis.md). Skip this stage if the baseline is sufficient.
 
-Exit gate: model findings have valid sources and actionable coaching; unsupported observations fail/review as uncertain; preliminary latency and evidence targets documented, not asserted without test.
+## M5 · Personalize from repeated opportunities
 
-## M5 — Personal learning OS
-
-- [ ] Practice opportunity taxonomy, recurring finding groups and comparison contexts.
-- [ ] Champ pool profiles, patch-aware matchup notebook, persistent goals and active recall review.
-- [ ] Session workflow: choose objective, play one/two games, review selected evidence, track next objective.
-- [ ] User control over memory, confidence, data export/deletion.
-- [ ] Run a 20–30 game personal pilot, track time to review, accepted/corrected findings, adherence and comparable habit changes.
-
-Exit gate: demonstrate useful learning loop and measurable correction opportunities, without claiming causal rank gains from a small sample.
-
-## Later milestones
-
-Native Windows capture if OBS setup/performance is a real issue; reference-player study with approved replay access; friends/cohorts with explicit consent; optional cloud or paid APIs only by opt-in; additional games. Public release requires secure Riot production key flow, product approval, license audit, privacy/retention policy, dependency signing/update strategy and safety review. Monetization only after validation.
-
-## Next action
-
-Start M1 with synthetic fixtures and SQLite model, keep recording and inference provider contracts small, and use M0 Windows tests when the gaming PC is available. Do not add application code in this documentation-only initialization commit.
+Compare matched situations and versioned cues across 20–30 games. Use counts and coverage. Add richer matchup study or comparison views only if they change practice. Avoid causal rank claims. Public distribution, other games and commercial plans need a separate review.

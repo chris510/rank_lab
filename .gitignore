@@ -32,3 +32,10 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+
+/ranklab
+*.sqlite3-*
+*.sqlite-journal
+*.db-journal
+ranklab*.json
+/.codex/

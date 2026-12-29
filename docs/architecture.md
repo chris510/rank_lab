@@ -1,122 +1,42 @@
 # Architecture
 
-Status: proposal, not implemented · 2026-12-29
+## Smallest usable system
 
-## Decisions
-
-| Topic | Initial choice | Rationale / trigger to revisit |
-| --- | --- | --- |
-| Platform | Windows 10/11 desktop | Capture and runtime proof on the actual gaming PC; other OS later |
-| UI | Wails + React + TypeScript (proposed) | Go orchestrator and accessible desktop UI; validate packaging on Windows |
-| Backend | Go modular monolith | Low operational complexity; split processes only if profiling or isolation needs justify it |
-| Data | SQLite with migrations, local media | Durable local state, no hosted DB |
-| Capture | OBS Studio WebSocket adapter; manual media import fallback | Free mature recording, replaceable with native Windows capture if setup/performance warrants |
-| Timeline | Official Match-V5 and Live Client Data API | Post-match authoritative events plus passive local clock/event samples |
-| Media | FFmpeg/ffprobe | Extract and encode selected ranges, inspect timestamps |
-| AI | Ollama/local vision-language provider; mock and manual export fallback | No required inference subscription; optional user-authorized API provider later |
-| Execution | Durable bounded local job queue | Retries, restart recovery; no distributed queue needed |
-| Privacy | Local by default, per-user retention policy | No mandatory upload or accounts |
-
-Reference feasibility hardware: a Windows PC with consumer NVIDIA GPU and 12–16 GB VRAM. This is a proposed target, not a confirmed machine configuration or minimum. Do not choose larger models or batch sizes before benchmarking.
-
-## Component diagram
+Run a single Go process with embedded browser assets on an ephemeral IPv4 loopback port. Store completed reviews in a private SQLite file. A browser file picker supplies a temporary object URL for an existing local POV recording. The browser seeks directly into that file. The server only receives structured notes, ratings and optional media metadata. No game client, GPU inference, service account, FFmpeg or cloud storage is required for this path.
 
 ```mermaid
-flowchart TD
-  L[League game window] --> R[Recorder provider]
-  L --> E[Live Client Data collector]
-  R --> V[(Local recording)]
-  R --> S[Clock synchronizer]
-  E --> S
-  E --> D[(SQLite)]
-  S --> D
-  M[Riot Match-V5] --> I[Post-match importer]
-  I --> D
-  D --> J[Durable processing jobs]
-  V --> C[Clip planner and FFmpeg]
-  J --> C
-  C --> K[(Local clips and frames)]
-  K --> A[Local inference provider]
-  D --> A
-  A --> F[Validated evidence and findings]
-  F --> D
-  D --> U[Desktop learning dashboard]
+flowchart LR
+  POV[User-selected recording] --> Play[Local playback]
+  Play --> Review[Decision and reflection]
+  Notes[Notes only] --> Review
+  Review --> Journal[(SQLite journal)]
+  Journal --> Recall[Recall before reveal]
+  Recall --> Attempt[Next opportunity]
+  Attempt --> Review
 ```
 
-The recorder captures pixels, not game telemetry. The Riot replay engine reconstructs game state and can seek/export highlights; it does not reproduce the player's original cursor and camera behavior. Treat the Replay API as a separate optional post-match evidence provider, not a permanent storage format.
+Wails and React are possible later packaging and UI choices. Validate Windows playback and user friction before adding that toolchain. Keep Go domain validation independent of the transport. Use versioned transactional SQLite migrations, conditional appends and synthetic tests.
 
-The Match-V5 timeline contains timestamped events and periodic participant frames; it is not a continuous record of movements, inputs or lane wave state. Never label inferred micro mistakes as measured facts from this data alone.
+## Media lifecycle
 
-## Collection lifecycle
+Select a point in video time, then store a logical interval [max(0, point − 60 s), min(duration, point + 30 s)]. The default lead-up pauses before revealing the outcome. Keep only a recording label, length and offsets. Reselect the file after restarting. Metadata similarity cannot prove identity. Imported originals always belong to the user. Clearing a journal never edits them.
 
-1. Start a local session when an authorized ranked match is detected (manual start/import fallback). Record only the League game window, with a visible status and an explicit stop control. Microphone/desktop audio and other windows are excluded by default; verify source settings.
-2. Capture via OBS using hardware encoding where available. Start at 1080p60 H.264/MKV, evaluate 4–8 Mbps or quality-based settings; tune visually and by FPS, not by a hardcoded bitrate. OBS WebSocket start/stop/status and recording path support synchronization.
-3. Poll documented local Riot event and game-time endpoints at a measured cadence (initial hypothesis 1–2 s), dedupe by session/event ID, use bounded timeouts and backoff, and shut down on game exit. Live activity is capture + allowed passive data only.
-4. Finalize when game and recording end. Handle disconnections/crashes as distinct partial sessions; use explicit end-of-game evidence or a timeout, not a transient HTTP failure.
-5. Fetch official match and timeline through authorized Riot APIs. Account-V1 resolves Riot ID to PUUID, and Match-V5 obtains recent match IDs, records and timelines using the correct regional route. Associate session by participant, plausible start/duration, queue, and authoritative ID when available; require manual confirmation if ambiguous.
-6. Reconcile live data against post-match data. Persist raw source (where authorized), canonical event references and provenance; don't overwrite unique source observations. Plan segments, produce clips, analyze locally, and update findings/goals. Defer costly jobs if another match starts.
+Check seeking with a real OBS output in Edge or Chrome. Test H.264 MP4 first, then MKV. Browser codec/container support varies. Remux compatible sources with FFmpeg when necessary. An unsupported file must leave notes usable. When managed recording arrives, render only user-pinned evidence or explicit exports, validate output before deleting any eligible managed original and show quota pressure. Prefer a bounded local full recording over an event-only rolling buffer until selection coverage is measured. At 4 Mbps a 30-minute game is about 900 MB before audio and overhead.
 
-## Capture providers
+## Future recording provider
 
-Define narrow provider interfaces for start, status, stop, imports and capability reporting, rather than baking OBS into domain logic. The app must not start or stop a user's unrelated OBS recording. Require explicit consent to control the intended recording session, use authenticated localhost WebSocket, and surface dependency/configuration failures. A manual import path lets us validate the review pipeline without OBS or League running.
+- Arm capture with consent. Prefer a dedicated OBS game-window-only source with microphone, unrelated audio and desktop excluded. Confirm the active source and recording ownership before controls. Never stop an unrelated recording.
+- Measure FPS, dropped frames, encoding time, disk usage and interrupted-recording recovery. Try hardware H.264 and 1080p60 if sustainable. No inference during gameplay.
+- Collect passive local game events and clock anchors from the documented [Live Client Data API](https://developer.riotgames.com/docs/lol). Treat the game mode and ranked queue as separate facts. A missing endpoint may indicate a reconnect. Preserve partial recordings and allow manual linking.
+- Use a local capture/recording ID. The review can start as soon as the file is playable. Match-V5, when authorized, reconciles in the background by region, participant, start time, duration and queue. Ask for confirmation if ambiguous. Reconciliation failures never hide a review.
+- Measure pairs of game elapsed time and recording duration using local monotonic request bounds. Persist integer milliseconds and split at pauses, restarts or discontinuities. Interpolate only within a verified continuous interval. Test against visible independent anchors. Mark gaps unknown and permit manual alignment.
+- Deaths, kills, objectives and bookmarks suggest candidates. Also sample a predetermined situation independently of outcome. Keep a selection reason and provenance. Merge nearby windows, surface one priority and optionally one comparison. A recall, trade, ability sequence or wave decision needs more evidence than a kill event. Separate spectator footage from original POV. [Riot replay files](https://support.riotgames.com/en-us/league-of-legends/gameplay/replays-faq-pro-tips/) are patch-dependent.
+- Add durable background jobs when needed. Deduplicate using stage, source and version. Bound retries, honor rate limits, reclaim expired leases after crashes and pause heavy work during play. No mandatory wait for match sync or coaching.
 
-Future Windows-native candidate: Windows Graphics Capture + hardware encode. Test first; do not use undocumented hooking/memory access. Overwolf's recorder SDK is a research alternative only, subject to its terms/approval; not a required dependency.
+## Privacy and integration
 
-## Time synchronization
+Serve only loopback requests with the expected host. Require a same-origin write and a per-process token for the journal API. Keep recordings out of HTTP bodies. Avoid logging names, content and secrets. Local files and exports are sensitive and unencrypted. Another user with OS-level access to the same profile can access them.
 
-Store game elapsed time, video PTS/recording duration, local monotonic time and sampling uncertainty. Poll the local game clock and recorder duration closely together, record request/response bounds, and use periodic anchor pairs. Piecewise interpolation maps game time to video time within uninterrupted intervals. Detect clock discontinuity, pauses, reconnects, dropped segments and sample gaps; split mappings when needed. If mapping is uncertain, require manual alignment or label the clip unverified. Never extrapolate far beyond anchors without explicit uncertainty.
+Review [Riot policy and registration](https://developer.riotgames.com/policies/general) in M0, including required product notices. Follow [API key rules](https://developer.riotgames.com/docs/portal) for any integration. Use fixtures before authorization. Keep credentials outside Git and desktop distributions, honor Retry-After, and handle API omissions according to the documented field contract. Use verified local HTTPS for Riot and authenticated local OBS WebSocket. No automated gameplay, game-memory access, hidden information or live advice.
 
-Example: recording starts 24 seconds before game start. An event at 270,000 ms game time might map to 294,000 ms video time; this simple offset is only an illustrative uninterrupted case.
-
-Use ffprobe timestamps and visual checks against known events. Proposed pilot tolerance: within ±1 second for most annotated events; record p50/p95 errors and coverage, rather than claiming this is achieved.
-
-## Event selection and extraction
-
-Select events after the match by combining live events, Match-V5, non-event samples, user bookmarks and rule-derived signals. Include positive examples as well as mistakes. A death does not prove that a mistake occurred.
-
-| Candidate | Starting pre-roll | Post-roll |
-| --- | ---: | ---: |
-| Kill or trade | 30 s | 15 s |
-| Death | 60 s | 15 s |
-| Recall candidate | 45 s | 15 s |
-| Objective decision | 90 s | 30 s |
-| Teamfight | 60 s | 30 s |
-| Bookmark | 60 s | 30 s |
-
-Ranges are initial heuristics, not all directly available as game events. Recognize the selection bias: sample representative early lane and non-death moments, plus anomalous CS/gold changes, to catch mistakes that do not cause an event. Rank by learning focus, consequence, uncertainty and context; cap review budget, clip to recording bounds, merge overlapping ranges and keep the event IDs for each. Expand when relevant decision context is missing.
-
-Use stream-copy only when keyframe-aligned approximate boundaries are acceptable. Re-encode selectively for precise clip bounds. Preserve the source match/recording mapping and actual output duration. Write to temporary files, validate with ffprobe, then atomically finalize; never delete the source on failed extraction.
-
-## Durable jobs and failure handling
-
-Stages: recorded → awaiting match → reconciled → segments planned → extracted → analyzed → complete (or partial/failed). Use a job table with immutable input/version identity, unique dedupe key, status, attempt, leases, timeout and next retry. Transactional job claims and result commits; bounded retries with backoff, cancellation and visible errors. Reconcile stale leases after app crash, retain original video until eligible cleanup; repeated execution must not duplicate findings/artifacts.
-
-Cap concurrency: one high-cost GPU job initially, CPU extraction bounded, no heavy jobs during an active game by default. Record stage durations, retry counts, disk bytes, dropped-frame stats and inference errors. Use structured local logs without secrets or raw user data.
-
-## Storage and retention
-
-- SQLite: match facts, event index, mapping, job state, model findings and personalized training history.
-- Local disk: original recordings, clips, temporary frames; paths tracked in SQLite. No required cloud media.
-- At 4 Mbps a 30-minute video is ~0.9 GB (decimal, before audio/container overhead); 5×90 seconds is ~0.225 GB. These are arithmetic estimates, not capture measurements.
-- Default proposal: configurable disk quota (e.g. 20 GB), keep last 5–10 full games as space permits, preserve bookmarked clips, delete unpinned eligible oldest material only after successful processing. Handle disk-full before recording, show space and deletion preview/control.
-- Do not rely on .rofl archival: Riot replay playback expires across patches and availability/rate limits apply. Export useful footage promptly.
-- Never persist temporary AI frames beyond their purpose; provide export and deletion of media and metadata together. A deleted clip marks visual evidence unavailable rather than falsely claiming it can still be reviewed.
-
-## API and security details
-
-Riot development API keys expire and are for development, not a public application. Store user-provided development keys in private OS credentials/configuration and never commit them. Follow rate-limit headers and Retry-After; cache patch-versioned data. For distributed public access, apply for production approval and use a secure server-side key boundary; no shared production secret in a client binary.
-
-Restrict local connections to documented loopback endpoints, verify the Riot local certificate where available, never disable verification globally, and authenticate OBS WebSocket. Prevent shell injection by passing validated FFmpeg arguments, restricting media paths, and escaping UI text/model output. No recording of unrelated desktop content, no raw footage uploaded unless explicitly enabled, no input automation, no game-memory access, no live recommendations.
-
-## References
-
-- [Riot League developer documentation (Game Client and Replay APIs)](https://developer.riotgames.com/docs/lol)
-- [Riot developer portal / API keys](https://developer.riotgames.com/docs/portal)
-- [Riot third-party application policy](https://support.riotgames.com/en-us/riot/events/third-party-applications)
-- [Riot replay FAQ](https://support.riotgames.com/en-us/league-of-legends/gameplay/replays-faq-pro-tips/)
-- [Riot League Director](https://github.com/riotgames/leaguedirector)
-- [OBS remote control](https://obsproject.com/kb/remote-control-guide)
-- [OBS WebSocket protocol](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md)
-- [OBS recording guide](https://obsproject.com/kb/standard-recording-output-guide)
-- [FFmpeg documentation](https://ffmpeg.org/ffmpeg.html)
-- [Windows Graphics Capture](https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture)
+[OBS controls](https://obsproject.com/kb/remote-control-guide) · [OBS protocol](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md) · [FFmpeg](https://ffmpeg.org/ffmpeg.html) · [Storage model](data-model.md)

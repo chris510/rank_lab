@@ -1,66 +1,43 @@
 # Product vision
 
-Status: initial specification · 2026-12-29
+RankLab helps a time-constrained League player carry one useful decision from today's games into the next session. A session contains one or two games, a short review and one concrete action. The Windows PC holds the journal and all recordings. The first release works without paid coaching, AI or account setup.
 
-## Problem
+## What the player does
 
-Competitive games reward learning, but ranked volume alone does not guarantee improvement. Busy players have limited time and attention. They may play one or two matches, notice mistakes, then forget the details or spend more time reviewing than playing. Existing statistic dashboards describe outcomes well, but the user needs a reliable feedback loop across games.
+1. **Before queueing**, recall the last cue without seeing it. Reveal and self-grade. Pick one focus. Returning after a week should require no rereading.
+2. **During play**, focus on the game. In v0.1 a separate recorder can run with permission. RankLab gives no live advice.
+3. **After play**, choose one decision. Watch the lead-up, pause and name a choice before revealing the outcome. Judge the information available at the time. Record an observation and a short cue.
+4. **At the next comparable opportunity**, record whether the cue was applied. Keep recall separate from execution. Carry a cue across games when appropriate.
 
-RankLab starts as a personal, local-first League of Legends coach. It should eventually be shareable with friends; commercial distribution is optional, not an MVP requirement. We own the coaching pipeline instead of relying on a paid coaching product.
+Use one primary window of up to 90 seconds. A second comparison can wait. A player without footage can complete a notes-only review. No match history or external inference should delay the journal.
 
-## North star
+## Example prompts
 
-Meaningful skill improvement per hour invested. A short session should end with a specific practice objective and supporting evidence, not a wall of generic observations.
+| Focus | Decision to review |
+| --- | --- |
+| Zed, trading | Before using W to trade, what escape route would remain? |
+| Akali, teamfighting | Which threat made entering now risky, and what could you wait for? |
+| Anivia, wave management | What wave state should you leave before moving to river? |
+| Any mid, macro | What do you gain by leaving lane, and what do you give up? |
 
-A skill score is optional and not an established measurement. Track opportunity-adjusted behaviors, compare comparable contexts and show coverage and uncertainty. Win rate and KDA are secondary outcomes; do not treat winning as proof of good decisions.
+These are prompts for reflection. A death alone proves nothing about the original decision. Video shows what was on screen, never where the player was looking.
 
-## Learning loop
+## Pilot
 
-1. Choose a focus before queueing: one or two measurable skills.
-2. Play one or two matches normally while authorized capture runs.
-3. After the match, collect match data, locate significant events and select short clips.
-4. Review the highest-value moments with timestamps and evidence.
-5. Reflect actively: what options were available, what did the player choose, why might the alternative be better?
-6. Add validated observations to long-term mistake history and suggest a next-game focus.
-7. Re-evaluate that focus across comparable subsequent opportunities; don't punish a player for not encountering an opportunity.
+Use five sessions on one main. Pick a repeatable scenario in advance, such as the first eligible mid-lane trade between minutes 3 and 8. Review it even if the result was good. Use extra bookmarks for discovery, and keep them out of this sample. Log the next attempt against the previous cue.
 
-Target a five-minute review and low overhead. A 2–5 minute post-game report is a preliminary performance target, not a measured SLA.
+| Measure | Proposed initial gate |
+| --- | --- |
+| End of final game to first playable review | Within 30 seconds in 4/5 sessions with recordings |
+| End of final game to saved cue, including wait time | Under five minutes in 4/5 sessions |
+| Recall before revealing the cue | At least 3/4 later sessions |
+| Comparable decisions with usable evidence | At least 3, extending the pilot if necessary |
+| Required recurring fees | Zero |
 
-## MVP experience
+Use an external stopwatch starting at game end until automatic timing exists. Record missed and skipped sessions, unwatched footage and inconclusive results. Unavailable video is a coverage gap. Report raw counts. These gates assess usability, not proof of skill improvement.
 
-| View | User problem | Function |
-| --- | --- | --- |
-| Player profile | What do I usually play? | Riot ID + region, match history, role and champion distribution, data coverage |
-| Match review | What mattered in this game? | Event timeline, telemetry, synchronized original POV, selected clips |
-| Coach | What should I change? | Short grounded findings, uncertainty, optional deeper questions |
-| Champion lab | Which champions and matchups deserve practice? | Personal pool, sample sizes, matchup notes, champion-specific practice goals |
-| Learning journal | Am I fixing the same mistakes? | Observations, corrections, opportunities, trends, goals and review history |
-| Settings | What is being recorded and where? | Recording consent, status, provider configuration, storage cap, model configuration, exports/deletion |
+**Execution** = applied / (applied + missed) for comparable observed situations only. Show no opportunity and unclear separately. If there are zero eligible attempts, display no estimate. Never interpret less frequent deaths or a missing observation as improvement. Break down by champion, focus and context before drawing conclusions. Compare more games before claiming a sustained trend.
 
-A sample learning focus could be early-game trading on an assassin: review trades where a key mobility ability was committed, identify what information was visible, and track subsequent comparable trade opportunities. Champion recommendations must use actual matches and user preferences, not fictional statistics. Sample starter pool for testing: Zed, Akali, Anivia (AD assassin, AP assassin, control mage); this is a fixture/design example, not a claim about any player's performance.
+## Scope
 
-## Micro, macro and knowledge
-
-- Micro: spacing, execution, ability use, trade windows, reaction and positioning. Requires visual evidence when telemetry cannot establish the behavior.
-- Macro: recalls, lane tempo, wave states, objective setup, rotations, vision, side-lane assignments and lead conversion. Combine structured events and relevant visual context.
-- Knowledge: champion matchups, power spikes, item/ability facts with patch provenance, and active recall exercises.
-- Reflection: present decision alternatives rather than assuming the observed outcome proves a single decision was wrong. Allow users/coaches to correct or reject model findings.
-
-## Scope boundaries
-
-P0: Windows-only, League of Legends, personal use, normal recorded gameplay; fixture-first match import, capture, synchronization, segment export, basic coach and history.
-
-P1: richer champion packs, matchup study, practice reminders outside a match, opportunity-level trends, high-Elo comparative analysis only where authorized data and comparable scenarios exist.
-
-Later: native capture provider, friends/cohort features with consent, other games, optional opt-in cloud sync, distribution and monetization. Public release requires a separate review of Riot registration and approval, privacy, licensing and key handling.
-
-Out of scope: live suggestions, automated ability/click input, hidden opponent information, memory access, commercial dependence on paid competitor services, training models from scratch, a cloud backend and subscriptions in the MVP.
-
-## Success criteria
-
-- Import and navigate real available match metadata without a recording, and mark limited/missing evidence clearly.
-- Link an automatically captured local file and at least three event clips to the correct match and timestamps within an agreed measured tolerance.
-- Provide no more than three actionable priorities by default, supported by evidence; user can open the relevant source and dismiss a finding.
-- Detect repeated findings only when enough comparable evidence exists. Report sample size and uncertainty; avoid causation claims from descriptive trends.
-- Respect disk cap, stop/delete recording controls, export/delete personal data, and avoid cloud uploads by default.
-- In a short pilot, the player can identify and apply the next-session objective without manually reviewing the full VOD. Measure review time and coach-vs-human agreement before expanding scope.
+Own the journal, evidence selection and practice logic in-house. Reuse free recording and playback tools. Later, add automatic recording, match enrichment, matchup notes and optional evidence-based coaching. High-rank benchmarks require comparable patch, role, skill and game context. Friends, public release, additional games and monetization remain separate decisions.

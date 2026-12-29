@@ -27,7 +27,7 @@ Primary additional sources: [Tactical Climb capture/privacy/analysis details](ht
 | Video capture/encoding | OBS Studio + hardware encoding; native Windows adapter later if needed |
 | Game data | Official Riot APIs and normal replay client |
 | Clip selection/cutting | Own planner + existing FFmpeg/ffprobe |
-| AI inference | Local model runtime and open-weight vision models; no proprietary coaching-service dependence |
+| AI inference | Deferred. Player-authored prompts and review first. No local model or required vendor |
 | Storage/querying | SQLite + local file system |
 | UI, long-term coaching memory and practice | Own implementation, original design, verified evidence rules |
 | Competitor imports | Optional user-authorized media file import; do not scrape proprietary databases or assume undocumented export APIs |
@@ -36,14 +36,14 @@ Overwolf offers a documented recorder with cached replay windows and event APIs;
 
 ## Differentiation as hypotheses
 
-- Local-first, privacy-conscious analysis with no mandatory cloud upload or paid inference.
+- Private local playback and a journal that works with no AI or service account.
 - Low-friction one/two-game learning sessions and an explicit measure of improvement per hour.
 - Original longitudinal memory over comparable opportunities with human feedback, coverage and uncertainty.
 - Event-driven local clip selection rather than uploading an entire match by default.
-- Transparent, replaceable coaching and capture providers.
+- Unaided recall and an independent opportunity sample, including successful plays.
 
 These are not established market gaps or unique claims. Tactical Climb already implements a closely related learning loop. The primary purpose is personal usefulness and in-house ownership. If commercialization is considered later, validate actual user value, retention, quality and economics first; do not copy competitor designs or assets.
 
-## No-cost validation plan
+## Audit decision
 
-Use public docs and demo/free reviews where available if useful, without required subscriptions. Independently compare deterministic telemetry output, local AI and skilled player review on the same consented clips. Measure whether coaching is accurate, evidence-aligned and useful; record baseline review time, source coverage, recording performance, export capabilities and memory over repeated sessions. Avoid running multiple recorders at once in performance tests.
+Treat vendor features as research inputs only. RankLab owns its review workflow. No competitor subscription, integration or paid trial is required. Use the [five-session pilot](product-vision.md#pilot) to measure review friction and recall before adding analysis. Any future hosted AI experiment must outperform the manual baseline under the [evaluation plan](ai-analysis.md).
