@@ -67,3 +67,46 @@ section,p,blockquote,aside {overflow-wrap:anywhere}
   main.wrap {padding-top:26px}
   .panel {padding:20px}
 }
+
+.score label, #filters label {flex:1; min-width:134px}
+#reuse {float:right; padding:1px 7px; color:var(--blue); font-size:12px; background:none; border:0}
+#memory {background:#122133; margin:-6px 0 22px}
+#memory summary {color:var(--blue)}
+#memory p {margin:10px 0 0}
+#filters {margin:18px 0 24px; align-items:end}
+#filters label {margin:0}
+#filters button {height:47px}
+.heading {justify-content:space-between}
+.heading h2 {margin:24px 0 4px}
+#prepare {color:var(--blue)}
+#range,.hint {font-size:13px; color:var(--muted)}
+#metrics {display:grid; gap:14px; grid-template-columns:repeat(4,1fr)}
+#metrics>div {background:var(--card); padding:18px; border:1px solid var(--line); border-radius:14px}
+#metrics span,#metrics em {display:block; font-size:13px; color:var(--muted); font-style:normal}
+#metrics b {display:block; font-size:27px; letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+#pattern {background:#132b40; padding:14px 20px; color:#cfecff; border-radius:10px; margin:16px 0 0}
+.follow {margin-top:16px; padding:20px}
+.follow p {margin:5px 0; color:#d8e5f5}
+.follow .hint {color:var(--muted); margin-top:12px}
+.habit {margin-top:16px; border-top:1px solid var(--line); padding-top:15px}
+.habit .row {gap:6px; margin-top:10px}
+.habit span {padding:3px 9px; background:#23344c; color:#cedbed; border-radius:5px; font-size:12px}
+.habit .applied {color:#82edc9; background:#143637}
+.habit .missed {color:#ffb19c; background:#46282a}
+#actions {border-top:1px solid var(--line); padding-top:22px}
+dialog {background:var(--card); color:inherit; border-radius:16px; border:1px solid var(--line); width:min(680px,94vw); padding:24px}
+dialog::backdrop {background:#040910bd}
+dialog .row {margin-top:18px; justify-content:flex-end}
+dialog button.primary {width:auto}
+#reportText {font:14px/1.5 monospace}
+@media(max-width:800px) {
+  #metrics {grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+  #metrics>div {padding:12px}
+  #metrics b {font-size:22px}
+  #filters label,#context label {max-width:100%}
+}
+#frameDialog {width:min(980px,95vw); max-height:94vh}
+#frameDialog canvas {width:100%; display:block; border-radius:8px}
+#frameDialog p {margin:8px 0 12px}
+#frameDialog h2 {margin-bottom:10px}
+#frameDialog .row {position:sticky; bottom:-24px; background:var(--card); padding:12px 0}

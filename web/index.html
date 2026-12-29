@@ -6,7 +6,7 @@
   <meta name="token" content="__TOKEN__">
   <title>RankLab · Practice</title>
   <link rel="stylesheet" href="/styles.css">
-  <script defer src="/app.js"></script>
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -43,10 +43,16 @@
       <div id="context" class="row">
         <label>Champion<input id="champ" list="champions" value="Zed" maxlength="40" autocomplete="off"></label>
         <datalist id="champions"><option value="Zed"><option value="Akali"><option value="Anivia"></datalist>
-        <label>Practice focus<select id="focus"><option>Trading</option><option>Wave management</option><option>Teamfighting</option><option>Rotations</option></select></label>
+        <label>Lane opponent<input id="opponent" placeholder="Optional" maxlength="40" list="opponents" autocomplete="off"></label>
+        <datalist id="opponents"></datalist>
+        <label>Practice focus<select id="focus"><option>Trading</option><option>Wave management</option><option>Teamfighting</option><option>Rotations</option><option>Jungle tracking</option><option>Recall timing</option><option>Mechanics</option></select></label>
         <label>Session<select id="games"><option value="1">1 game</option><option value="2">2 games</option></select></label>
         <label id="which" hidden>Review<select id="game"><option value="1">Game 1</option><option value="2">Game 2</option></select></label>
       </div>
+      <details id="memory" hidden>
+        <summary id="memoryTitle"></summary>
+        <div id="memoryList"></div>
+      </details>
       <div class="columns">
         <div>
           <div id="player">
@@ -58,7 +64,7 @@
             <input id="file" type="file" accept="video/*,.mkv" hidden>
             <video id="video" playsinline controls hidden></video>
             <div id="tools" class="row" hidden>
-              <button id="mark">Mark decision</button><button id="lead" disabled>Watch lead-up</button><button id="after" disabled>Watch outcome</button><button id="remove">Remove</button>
+              <button id="mark">Mark decision</button><button id="lead" disabled>Watch lead-up</button><button id="after" disabled>Watch outcome</button><button id="frames" hidden>Preview frames</button><button id="remove">Remove</button>
             </div>
             <p id="mediaInfo" role="status">Video is optional. You can review from memory. Your footage stays on this device.</p>
           </div>
@@ -71,6 +77,14 @@
           <div id="reflection" hidden>
             <small>02 &nbsp; After the outcome</small>
             <label>What did you notice?<textarea id="observation" rows="2" maxlength="600" placeholder="Which signal mattered before the play?"></textarea></label>
+            <label>Would you repeat this decision?
+              <select id="verdict"><option value="">Optional</option><option value="keep">Yes, repeat it</option><option value="change">No, change it</option><option value="unsure">Unsure</option></select>
+            </label>
+            <div class="row score">
+              <label>Reviewed game<select id="result"><option value="">Optional</option><option value="win">Win</option><option value="loss">Loss</option></select></label>
+              <label>CS at 10 min<input type="number" id="cs" min="0" max="300" step="1" placeholder="Optional"></label>
+            </div>
+            <button type="button" id="reuse" hidden>Use last cue</button>
             <label>Next game cue<textarea id="cue" rows="2" maxlength="180" placeholder="When … I will …"></textarea></label>
             <button class="primary" id="save">Save session</button>
           </div>
@@ -82,16 +96,52 @@
       <small>Session saved</small>
       <h1>Your next cue</h1>
       <blockquote id="savedCue"></blockquote>
+      <p id="cueStats" hidden></p>
       <p>Come back before you queue again to test your recall.</p>
       <button class="primary" id="again">Start next session →</button>
     </div>
   </section>
   <section id="journal" hidden>
-    <small>Practice history</small><h1>Journal</h1>
-    <p id="summary"></p>
+    <small>Practice history</small>
+    <div class="row heading"><h1>Journal</h1><button id="prepare" hidden>Prepare review report</button></div>
+    <div class="row" id="filters" hidden>
+      <label>Time range<select id="period"><option value="0">All time</option><option value="7">Last 7 days</option><option value="28">Last 28 days</option></select></label>
+      <label>Champion<select id="byChamp"></select></label>
+      <label>Lane opponent<select id="byOpponent"></select></label>
+      <label>Practice focus<select id="byFocus"></select></label>
+      <button id="reset">Reset</button>
+    </div>
+    <dialog id="reportDialog">
+      <small>Review report</small>
+      <h2>Check your notes before sharing</h2>
+      <p>Includes the filtered reviews and follow-up ratings. Video, filenames, IDs and recall answers stay out. Edit any private details below. Downloading saves a local copy.</p>
+      <textarea rows="11" id="reportText" aria-label="Review report"></textarea>
+      <div class="row"><button id="cancelReport">Cancel</button><button class="primary" id="saveReport">Download text</button></div>
+    </dialog>
+    <p id="emptyJournal" hidden></p>
+    <div id="insights" hidden>
+      <div id="metrics"></div>
+      <p id="pattern" hidden></p>
+      <section class="panel follow">
+        <small>Follow-ups to these cues</small>
+        <p id="summary"></p>
+        <div id="habits"></div>
+        <p class="hint">Counts use the next check for each selected cue, even if you played a different matchup or checked it later.</p>
+      </section>
+      <div class="row heading"><h2>Decisions</h2><span id="range"></span></div>
+    </div>
     <div id="entries"></div>
-    <div class="row" id="actions"><button id="download">Export JSON</button><button id="erase">Erase journal</button></div>
+    <div class="row" id="actions"><button id="download">Export full journal (JSON)</button><button id="erase">Erase all sessions</button></div>
   </section>
+  <dialog id="frameDialog">
+    <small>Local image export</small>
+    <h2>Review the frames</h2>
+    <p>These images may show names, chat and other private information. Check them before sharing. Nothing is uploaded.</p>
+    <label>Timing<select><option value="micro">Micro · 3 seconds before to 1.5 seconds after</option><option value="macro">Macro · 45 seconds before to 15 seconds after</option></select></label>
+    <p role="status"></p>
+    <canvas aria-label="Frames around the decision" hidden></canvas>
+    <div class="row"><button class="close">Close</button><button class="primary" disabled>Save image</button></div>
+  </dialog>
 </main>
 </body>
 </html>

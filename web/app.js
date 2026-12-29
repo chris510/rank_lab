@@ -1,4 +1,5 @@
-'use strict';
+import {framePreview} from './frames.mjs';
+import {analyze, day, followupText, gameLine, key, matchup, outcome, report} from './progress.mjs';
 const $ = id => document.getElementById(id);
 const value = id => $(id).value.trim();
 const show = (id, visible) => { $(id).hidden = !visible; };
@@ -30,13 +31,15 @@ function screen(id) {
 
 function practice() {
   submission = crypto.randomUUID().replaceAll('-', '');
-  for (const id of ['recall', 'rating', 'outcome', 'choice', 'observation', 'cue']) $(id).value = '';
+  for (const id of ['recall', 'rating', 'outcome', 'choice', 'observation', 'cue', 'opponent', 'cs', 'result', 'verdict']) $(id).value = '';
   for (const id of ['lastCue','priorText','savedCue']) set(id, '');
   $('choice').readOnly = $('recall').readOnly = false;
   $('continue').disabled = true;
   $('games').value = $('game').value = '1';
   $('champ').value = entries[0]?.Champion || 'Zed';
   $('focus').value = entries[0]?.Focus || 'Trading';
+  fillOptions('opponents', 'Opponent');
+  updateMemory();
   lockContext(false);
   updatePrompt();
   show('which', false);
@@ -72,6 +75,9 @@ const general = {
   'Trading': 'What can they punish if you commit to this trade?',
   'Wave management': 'Where do you want the next wave to meet, and why?',
   'Teamfighting': 'Which threat changes when you should enter the fight?',
+  'Jungle tracking': 'What did you last see of the enemy jungler, and where can you safely stand?',
+  'Recall timing': 'What happens to the wave if you recall now instead of staying?',
+  'Mechanics': 'Which input or movement needs to come first, and what are you reacting to?',
   'Rotations': 'What do you gain by leaving lane, and what do you give up?'
 };
 const specific = {
@@ -85,7 +91,14 @@ function updatePrompt() {
 function lockContext(locked) {
   for (const el of $('context').querySelectorAll('input,select')) el.disabled = locked;
 }
-$('champ').oninput = $('focus').onchange = updatePrompt;
+$('champ').oninput = () => { updatePrompt(); updateMemory(); };
+$('opponent').oninput = updateMemory;
+$('focus').onchange = updatePrompt;
+$('reuse').onclick = () => {
+  if (value('cue') && !confirm('Replace this draft cue with the previous one?')) return;
+  $('cue').value = entries[0].Cue;
+  $('cue').focus();
+};
 $('games').onchange = () => {
   show('which', value('games') === '2');
   $('game').value = '1';
@@ -93,6 +106,8 @@ $('games').onchange = () => {
 
 // Video times are independent of the in-game clock.
 const video = $('video');
+const previewFrames = framePreview($('frameDialog'), download);
+$('frames').onclick = () => previewFrames(video, evidence);
 const emptyMessage = $('mediaInfo').textContent;
 let evidence = null;
 let media = null;
@@ -127,6 +142,7 @@ function resetMedia(message = emptyMessage) {
   show('empty', true);
   show('video', false);
   show('tools', false);
+  show('frames', false);
   $('mark').disabled = $('lead').disabled = $('after').disabled = true;
   set('mediaInfo', message);
 }
@@ -233,9 +249,11 @@ $('next').onclick = () => {
   $('mark').disabled = true;
   show('next', false);
   show('reflection', true);
+  show('reuse', key(entries[0]?.Champion) === key(value('champ')) && entries[0]?.Focus === value('focus'));
   if (evidence) {
     video.controls = true;
     $('after').disabled = false;
+    show('frames', true);
     preview(true);
   }
   $('observation').focus({preventScroll: true});
@@ -252,6 +270,8 @@ $('decision').onsubmit = async event => {
   const review = {
     ID: submission, Previous: entries[0]?.ID || '',
     Champion: value('champ'), Focus: value('focus'), Games: Number(value('games')), Game: Number(value('game')),
+    Opponent: value('opponent'), Result: value('result'), Verdict: value('verdict'),
+    CS10: value('cs') === '' ? null : Number(value('cs')),
     Prompt: $('prompt').textContent, PromptVersion: 1, Choice: value('choice'),
     Observation: value('observation'), Cue: value('cue'), Evidence: evidence,
     Recall: value('recall'), Rating: value('rating'), Outcome: value('outcome')
@@ -262,6 +282,9 @@ $('decision').onsubmit = async event => {
     entries = await api();
     resetMedia();
     set('savedCue', review.Cue);
+    const habit = analyze(entries, {}).habits.find(h => h.row.ID === review.ID);
+    show('cueStats', !!habit);
+    if (habit) set('cueStats', 'Same cue · ' + habit.events.length + ' reviews. ' + followupText(habit.stats));
     screen('done');
   } catch (err) { warn(err.message); }
   finally { saving = $('save').disabled = $('journalTab').disabled = false; }
@@ -283,6 +306,9 @@ function attachReplay(parent, e) {
   add(parent, 'button', 'Reopen original video').onclick = () => input.click();
   const message = add(parent, 'p', '');
   const replay = add(parent, 'video', '');
+  const frames = add(parent, 'button', 'Preview frames');
+  frames.hidden = true;
+  frames.onclick = () => previewFrames(replay, e);
   replay.controls = true;
   replay.hidden = true;
   input.onchange = () => {
@@ -290,9 +316,9 @@ function attachReplay(parent, e) {
     if (!file) return;
     input.value = '';
     unload(replay);
-    replay.hidden = true;
+    frames.hidden = replay.hidden = true;
     const mismatch = () => {
-      replay.hidden = true;
+      frames.hidden = replay.hidden = true;
       message.textContent = 'Choose the original playable recording with the same filename and duration.';
       unload(replay);
     };
@@ -302,28 +328,100 @@ function attachReplay(parent, e) {
       if (!replay.videoWidth || duration(replay) !== e.DurationMS) return mismatch();
       message.textContent = 'Name and length match. Verify the play before using it.';
       replay.currentTime = bounds(e)[0] / 1000;
-      replay.hidden = false;
+      frames.hidden = replay.hidden = false;
     };
     replay.src = URL.createObjectURL(file);
   };
   parent.ontoggle = () => { if (!parent.open) replay.pause(); };
 }
 
-function renderJournal() {
-  const count = (field, key) => entries.filter(row => row[field] === key).length;
-  const applied = count('Outcome', 'applied');
-  const eligible = applied + count('Outcome', 'missed');
-  const execution = eligible ? 'Applied ' + applied + ' of ' + eligible + ' comparable attempts' : 'No comparable attempts yet';
-  const recall = entries.length > 1 ? 'Remembered ' + count('Rating', 'remembered') + ' of ' +
-    (entries.length - 1) + ' cues in full · Partial ' + count('Rating', 'partial') + ' · Forgot ' + count('Rating', 'forgot') : '';
-  set('summary', entries.length ? [recall, execution, 'No opportunity ' + count('Outcome', 'none'),
-    'Unclear ' + count('Outcome', 'unclear')].filter(Boolean).join('  ·  ') : 'Your first saved session will appear here.');
-  show('actions', entries.length > 0);
+function fillOptions(id, field, label) {
+  const previous = label ? value(id) : '';
+  const select = $(id);
+  const options = new Map();
+  for (const entry of entries) {
+    if (entry[field]) options.set(key(entry[field]), entry[field].trim());
+  }
+  select.replaceChildren();
+  if (label) select.add(new Option(label, ''));
+  for (const name of [...options.values()].sort((a,b) => a.localeCompare(b))) {
+    select.append(new Option(name, name));
+  }
+  if (label && options.has(key(previous))) select.value = options.get(key(previous));
+}
+
+function updateMemory() {
+  const matches = entries.filter(row => key(row.Champion) === key(value('champ')) &&
+    value('opponent') && key(row.Opponent) === key(value('opponent')));
+  show('memory', matches.length > 0);
+  $('memory').open = false;
+  $('memoryList').replaceChildren();
+  if (!matches.length) return;
+  set('memoryTitle', 'Your notes on ' + matchup(matches[0]) + ' · ' + matches.length + ' reviewed');
+  for (const row of matches.slice(0, 3)) {
+    add($('memoryList'), 'p', day(row.SavedAt) + ' · ' + row.Focus + ' — ' + row.Observation);
+    add($('memoryList'), 'strong', row.Cue);
+  }
+}
+
+function renderStats(view) {
+  const metrics = $('metrics');
+  metrics.replaceChildren();
+  function metric(label, format, caption) {
+    const box = add(metrics, 'div', '');
+    add(box, 'span', label);
+    add(box, 'b', format(view.current));
+    add(box, 'span', caption(view.current));
+    if (view.previous) add(box, 'em', 'Previous · ' + format(view.previous));
+  }
+  metric('Reviews', c => c.total, c => c.recorded + ' with a marker');
+  metric('Reviewed games', c => c.win + 'W ' + c.loss + 'L', c => c.total - c.loss - c.win + ' results missing');
+  metric('Average CS at 10', c => c.avg, c => c.csCount + ' games logged');
+  metric('Would change', c => c.rated ? c.change + ' / ' + c.rated : '—', c => c.keep + ' repeat · ' + c.unsure + ' unsure');
+  set('pattern', view.pattern);
+  show('pattern', !!view.pattern);
+  set('summary', followupText(view.current));
+  set('range', view.period);
+  $('habits').replaceChildren();
+  for (const habit of view.habits) {
+    const box = add($('habits'), 'div', '');
+    box.className = 'habit';
+    add(box, 'strong', habit.row.Champion + ' · ' + habit.row.Focus + ' — ' + habit.row.Cue);
+    const trail = add(box, 'div', '');
+    trail.className = 'row';
+    add(trail, 'span', 'Oldest → newest');
+    for (const event of habit.events) add(trail, 'span', outcome[event] || 'Pending').className = event;
+  }
+}
+
+function releaseReplays() {
+  for (const el of $('entries').querySelectorAll('video')) unload(el);
   $('entries').replaceChildren();
-  entries.forEach((row, index) => {
+}
+
+function renderJournal() {
+  releaseReplays();
+  const view = analyze(entries, {
+    days: Number(value('period')), Champion: value('byChamp'),
+    Opponent: value('byOpponent'), Focus: value('byFocus')
+  });
+  const hasRows = view.rows.length > 0;
+  show('actions', entries.length > 0);
+  show('filters', entries.length > 0);
+  show('insights', hasRows);
+  show('prepare', hasRows);
+  show('emptyJournal', !hasRows);
+  set('emptyJournal', entries.length ? 'No matching reviews. Try a different time range or reset the filters.' :
+    'Your first saved session will appear here.');
+  renderStats(view);
+  $('prepare').onclick = () => {
+    $('reportText').value = report(view);
+    $('reportDialog').showModal();
+  };
+  for (const {row, attempt} of view.rows) {
     const item = add($('entries'), 'details', '');
-    const date = new Date(row.SavedAt).toLocaleDateString();
-    add(item, 'summary', row.Champion + ' · ' + row.Focus + ' · Game ' + row.Game + ' of ' + row.Games + ' · ' + date);
+    add(item, 'summary', matchup(row) + ' · ' + row.Focus + ' · Game ' + row.Game + ' of ' + row.Games + ' · ' + day(row.SavedAt));
+    if (gameLine(row)) add(item, 'p', gameLine(row));
     add(item, 'h2', row.Prompt);
     add(item, 'strong', 'Decision');
     add(item, 'p', row.Choice);
@@ -331,21 +429,35 @@ function renderJournal() {
     add(item, 'p', row.Observation);
     add(item, 'strong', 'Next game cue');
     add(item, 'blockquote', row.Cue);
-    const attempt = entries[index - 1];
     if (attempt) {
-      add(item, 'strong', 'At your next session');
+      add(item, 'strong', 'Next session · ' + day(attempt.SavedAt) + ' · ' + matchup(attempt));
       add(item, 'p', 'Recall (' + attempt.Rating + ') · ' + (attempt.Recall || 'Left blank'));
-      add(item, 'p', 'Execution · ' + (attempt.Outcome === 'none' ? 'no opportunity' : attempt.Outcome));
+      add(item, 'p', 'Execution · ' + outcome[attempt.Outcome]);
     }
     if (row.Evidence) attachReplay(item, row.Evidence);
-  });
+  }
 }
+
+$('filters').onchange = renderJournal;
+$('reset').onclick = () => {
+  for (const field of $('filters').querySelectorAll('select')) field.selectedIndex = 0;
+  renderJournal();
+};
+$('cancelReport').onclick = () => $('reportDialog').close();
+$('saveReport').onclick = () => {
+  download('ranklab-review-' + day(new Date()) + '.txt', $('reportText').value, 'text/plain');
+  $('reportDialog').close();
+};
+$('reportDialog').onclose = () => { $('reportText').value = ''; };
 
 function switchTab(journal) {
   video.pause();
-  for (const el of $('entries').querySelectorAll('video')) unload(el);
-  $('entries').replaceChildren();
-  if (journal) renderJournal();
+  if (journal) {
+    fillOptions('byChamp', 'Champion', 'All champions');
+    fillOptions('byOpponent', 'Opponent', 'All opponents');
+    fillOptions('byFocus', 'Focus', 'All focuses');
+    renderJournal();
+  } else releaseReplays();
   $('journalTab').setAttribute('aria-pressed', String(journal));
   $('practiceTab').setAttribute('aria-pressed', String(!journal));
   show('journal', journal);
@@ -354,10 +466,11 @@ function switchTab(journal) {
 }
 $('journalTab').onclick = () => switchTab(true);
 $('practiceTab').onclick = () => switchTab(false);
-$('download').onclick = () => {
+$('download').onclick = () => download('ranklab-journal.json', JSON.stringify(entries, null, 2), 'application/json');
+function download(name, content, type) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(entries, null, 2)], {type: 'application/json'}));
-  a.download = 'ranklab-journal.json';
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };

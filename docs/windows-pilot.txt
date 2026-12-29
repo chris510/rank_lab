@@ -1,0 +1,30 @@
+RankLab v0.2.0  /  Windows x64 personal pilot
+
+1. Extract the ZIP. Run RankLab.exe. This is an unsigned pilot build.
+   If you prefer, build from source at https://github.com/chris510/rank_lab.
+2. Keep the console open. If no tab opens, paste the printed loopback address
+   into Edge or Chrome. To stop the app press Ctrl+C in the console.
+3. Pick your champion and one focus before you queue. Start with the same
+   champion for five sessions. After one or two games, choose one decision.
+   Try the first comparable trade between minutes 3 and 8, even in wins.
+4. Use notes alone or open a recording you made separately. RankLab does
+   not record your game, read the League client or upload anything.
+   Try H.264 MP4. Seek just before the action, mark it and watch the lead-up.
+5. Write your decision, then review the outcome. Save what you noticed and
+   one short cue. Opponent, CS at 10 minutes, result and self-rating are
+   optional. They only describe the one game you reviewed.
+6. Next session, try to remember the cue before revealing it. After playing,
+   log whether you used it. Choose No opportunity or Unclear when appropriate.
+   Use last cue lets you keep the same habit for the same champion and focus.
+7. After a week, select Journal, Last 7 days, Prepare review report.
+   Edit out private information and download the text. To discuss a play,
+   preview and save frames after revealing the outcome or after reopening
+   the original in Journal. Images can include chat and player names.
+   Inspect them before sharing. You choose which files to share yourself.
+
+Your saved sessions live in %APPDATA%\RankLab\ranklab.sqlite. Drafts last
+only in this tab. Data and exports are unencrypted. Back up the RankLab
+folder with the app stopped before transferring to another PC. The JSON
+export is for inspection. The app does not import JSON.
+Keep your original recordings if you plan to review them later. Erasing
+the journal leaves original videos and downloaded exports on disk.

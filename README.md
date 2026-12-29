@@ -2,7 +2,11 @@
 
 A private practice journal for League of Legends. After one or two games, review one decision and save one action to try. Before you queue again, test your memory. After playing, record whether you used the cue when the situation came up.
 
-## Run v0.1 on Windows
+## Run v0.2 on Windows
+
+If you have the Windows x64 pilot ZIP, extract it and run `RankLab.exe`. The executable is unsigned. It includes the UI and SQLite driver. Keep the console open and use the browser tab it opens. See the [pilot guide](docs/windows-pilot.txt) for a quick walkthrough.
+
+### Build from source
 
 Install [Go](https://go.dev/dl/) 1.23 or newer. Open PowerShell in the repository folder.
 
@@ -10,7 +14,7 @@ Install [Go](https://go.dev/dl/) 1.23 or newer. Open PowerShell in the repositor
 go run .
 ```
 
-Open the printed `http://127.0.0.1:...` address in Edge or Chrome. Keep the terminal and tab open during the session. Press Ctrl+C in the terminal to stop. The port can change each launch. For a standalone local build, run `go build -o ranklab.exe .` and start `.\ranklab.exe` in PowerShell.
+If the browser does not open automatically, open the printed `http://127.0.0.1:...` address in Edge or Chrome. Keep the terminal and tab open during the session. Press Ctrl+C in the terminal to stop. The port can change each launch. Pass `-open=false` to skip browser launch. For a standalone local build, run `go build -o ranklab.exe .` and start `.\ranklab.exe` in PowerShell.
 
 The first build downloads Go modules. The app then works offline. No Riot credentials, model, cloud account, external scripts or subscription are required. Coaching uses fixed questions and your own observations. Recording and automatic event detection are future work.
 
@@ -26,12 +30,22 @@ Completed reviews persist in `%APPDATA%\RankLab\ranklab.sqlite` on Windows. Use 
 
 Videos stay in your chosen location. RankLab stores the filename, duration and marker. Reopen the original file from its journal entry for playback. Check the content yourself because a name and length match cannot prove identity. **Erase journal** clears saved reviews and the current draft after confirmation. It leaves videos and downloaded exports alone.
 
+## Review several weeks of games
+
+- Add the lane opponent to revisit your last three observations and cues for that matchup. The field takes a champion name, never a player ID. When scoring the selected game you can record result, CS at ten and whether you would repeat your decision. Leave unknown values blank.
+- Choose **Use last cue** after revealing the outcome to keep practicing the same habit with the same champion and focus. In **Journal**, the timeline groups repeated wording. A new cue starts a separate history. Use **No opportunity** when there was no comparable situation and **Unclear** when you cannot judge.
+- Filter by champion, opponent, focus and local save date. Last 7 or 28 days includes today and shows the previous equal period. Only the selected game is reviewed, even in a two-game session. Results are self-reported. The follow-ups belong to cues written in the selected reviews and can happen later in different matchups. See [count definitions](docs/data-model.md#pilot-analysis).
+- Select **Prepare review report** to inspect and edit a text summary of the filtered reviews. Download the copy you want to keep. It excludes raw recall answers, video, filenames and internal identifiers. It includes your free text. Check for private details before manually sharing.
+- Select **Preview frames** after outcome reveal or from a reopened journal video. Compare micro or macro timing and save the JPEG if useful. Images can show chat and player names. Nothing is sent automatically. Sampled frames cannot establish exact input order or what you noticed.
+
 ## Verification
 
 ```powershell
 go test ./...
 go vet ./...
 ```
+
+With a recent Node.js installation, run `node --test tests/progress.test.mjs` for filtered history, local calendar windows, cue attribution, report content and frame selection. To build a ZIP including notices and the pilot guide, run `python scripts/package_windows.py`. The output is in `dist/`.
 
 For the optional automated browser test, install Python, Playwright for Python, Chromium (`python -m playwright install chromium`) and FFmpeg with libvpx. Run `python tests/smoke.py` from this folder. The test generates a synthetic video, builds a temporary executable, verifies playback, restarts the app, checks recall and notes, exports the journal and erases its temporary data. Set `CHROMIUM_PATH` to use an existing Chromium executable.
 

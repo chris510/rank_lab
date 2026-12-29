@@ -23,6 +23,12 @@ Select a point in video time, then store a logical interval [max(0, point − 60
 
 Check seeking with a real OBS output in Edge or Chrome. Test H.264 MP4 first, then MKV. Browser codec/container support varies. Remux compatible sources with FFmpeg when necessary. An unsupported file must leave notes usable. When managed recording arrives, render only user-pinned evidence or explicit exports, validate output before deleting any eligible managed original and show quota pressure. Prefer a bounded local full recording over an event-only rolling buffer until selection coverage is measured. At 4 Mbps a 30-minute game is about 900 MB before audio and overhead.
 
+## Optional manual exports
+
+The browser derives history filters and follow-ups from the local journal. It builds an editable report using selected fields only. Frame export uses a second muted video element on the existing local object URL and a bounded canvas. Only the browser receives the resulting JPEG. No upload, media server, background inference or transcoding service is involved.
+
+Use seek targets relative to the marked video time in milliseconds. For micro, sample −3000, −1500, −500, 0, +500 and +1500. For macro, sample −45000, −20000, −5000, 0, +5000 and +15000. Skip targets outside the source duration. Browser decoding limits timestamp precision. Abort pending seeks when changing modes or closing the dialog. Sharing images is a separate user action and can expose visible chat and names.
+
 ## Future recording provider
 
 - Arm capture with consent. Prefer a dedicated OBS game-window-only source with microphone, unrelated audio and desktop excluded. Confirm the active source and recording ownership before controls. Never stop an unrelated recording.

@@ -17,6 +17,8 @@ In parallel, [issue #2](https://github.com/chris510/rank_lab/issues/2) covers Wi
 - Keep the answer hidden during next-session free recall. Record recall separately from execution. Log applied, missed, no opportunity or unclear.
 - Persist completed sessions across restarts. Support export and deletion. Keep personal data out of the repo.
 
+The v0.2 pilot adds optional reviewed-game context, a personal matchup notebook, repeated cue histories, filtered comparisons and manual text and image exports. See the [Windows guide](windows-pilot.txt). These features rely on the player to select and judge the moment. Automatic inference and capture remain outside M1.
+
 **Exit** requires a repeatable two-session test, a usable offline workflow and measured pilot results. If reviews take too long, address seeking and entry friction first. If recall is low, shorten or refine the cue.
 
 ## M2 · Automate capture and synchronization

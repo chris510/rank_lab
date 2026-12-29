@@ -150,3 +150,46 @@ func TestAPI(t *testing.T) {
 	head, _ := json.Marshal(map[string]string{"Head": sample().ID})
 	request("DELETE", host, origin, "test-token", head, 204)
 }
+
+func TestReviewedGame(t *testing.T) {
+	db, err := openJournal(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	first := sample()
+	raw, err := json.Marshal(first)
+	if err != nil || bytes.Contains(raw, []byte("CS10")) {
+		t.Fatal("legacy shape changed", err)
+	}
+	if err := save(db, first); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	r := next()
+	r.Opponent, r.CS10, r.Result, r.Verdict = "Ahri", &n, "win", "change"
+	if err := save(db, r); err != nil {
+		t.Fatal(err)
+	}
+	if err := save(db, r); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := history(db)
+	if err != nil || len(rows) != 2 || rows[0].CS10 == nil || *rows[0].CS10 != 0 || rows[1].CS10 != nil ||
+		rows[0].Opponent != "Ahri" || rows[0].Result != "win" || rows[0].Verdict != "change" {
+		t.Fatal(rows, err)
+	}
+	for _, f := range []func(*Review){
+		func(v *Review) { v.Opponent = strings.Repeat("a", 41) },
+		func(v *Review) { v.Result = "won" },
+		func(v *Review) { v.Verdict = "applied" },
+		func(v *Review) { below := -1; v.CS10 = &below },
+		func(v *Review) { above := 301; v.CS10 = &above },
+	} {
+		bad := r
+		f(&bad)
+		if bad.validate() != invalid {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+}

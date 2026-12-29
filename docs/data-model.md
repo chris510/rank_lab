@@ -16,6 +16,15 @@ Session one has no preceding attempt. Later sessions point to the latest saved s
 
 **Counts** — keep recall separate from execution. Exclude unclear and no opportunity from the eligible denominator. Show raw coverage. A different champion, cue or scenario can make an attempt inapplicable. Global counts are a journal summary, never a skill score.
 
+## Pilot analysis
+
+v0.2 appends optional JSON fields to the version 1 payload. There is no SQL schema change. Omit unused fields when serializing so retries of v0.1 reviews compare equal. The opponent is a champion name. Result (win or loss), CS10 (integer from 0 to 300 as an input guard), and Verdict (keep, change or unsure) describe only the reviewed game. Zero CS is distinct from an absent field.
+
+- Filter by local calendar date of save including today. Compare 7 or 28 days against the immediately preceding equal number of dates. Totals count reviewed decisions. CS means exclude blanks, and results exclude unknowns. The change denominator includes all explicit verdicts, including unsure.
+- A review has at most one follow-up. Join Previous to ID before filtering. Attribute the later self-rating to the source cue, even across a date or matchup boundary. Pending means no follow-up is saved. Filtering for Ahri selects cues written against Ahri. It does not imply the later application happened against Ahri.
+- Show a timeline when the same champion, focus and cue occur at least twice. Normalize case and whitespace only. A separate prompt highlights the champion and focus with the most change verdicts once there are at least two. This is a review suggestion biased by sample size, never a skill estimate.
+- Keep the full JSON export separate from the editable filtered text report. Never embed raw paths, recording names or internal IDs in generated report fields. Users control their own free text.
+
 ## Future entities
 
 Normalize only when queries or capture require it. Retain immutable source observations apart from subjective findings.

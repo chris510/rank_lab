@@ -28,6 +28,12 @@ type Review struct {
 	Choice, Observation, Cue string
 	Recall, Rating, Outcome  string
 	Evidence                 *Evidence
+
+	// Keep absent fields out of v0.1 payloads so exact retries stay idempotent.
+	Opponent string `json:",omitempty"`
+	Result   string `json:",omitempty"`
+	CS10     *int   `json:",omitempty"`
+	Verdict  string `json:",omitempty"`
 }
 
 type Entry struct {
@@ -49,6 +55,12 @@ func (r Review) validate() error {
 	if !idPattern.MatchString(r.ID) || r.Games < 1 || r.Games > 2 || r.Game < 1 || r.Game > r.Games ||
 		!validText(r.Champion, 40) || !validText(r.Focus, 80) || !validText(r.Prompt, 300) ||
 		r.PromptVersion != 1 || !validText(r.Choice, 600) || !validText(r.Observation, 600) || !validText(r.Cue, 180) {
+		return invalid
+	}
+	if (r.Opponent != "" && !validText(r.Opponent, 40)) ||
+		(r.CS10 != nil && (*r.CS10 < 0 || *r.CS10 > 300)) ||
+		(r.Result != "" && r.Result != "win" && r.Result != "loss") ||
+		(r.Verdict != "" && r.Verdict != "keep" && r.Verdict != "change" && r.Verdict != "unsure") {
 		return invalid
 	}
 	if e := r.Evidence; e != nil {
