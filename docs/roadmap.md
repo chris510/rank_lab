@@ -25,6 +25,10 @@ The v0.2 pilot adds optional reviewed-game context, a personal matchup notebook,
 
 Ship a shared review and journal UI for Windows x64, Apple silicon and a private browser build. Validate the manual browser recorder with a synthetic stream first, then test on each real OS. Check picker scope, stop behavior, downloaded file and seeking, dropped frames, GPU and memory pressure. The pilot and M2 hardware gates remain open.
 
+## v0.4 · Desktop automatic pilot
+
+The shared window recorder can now follow a single match via the local game API and propose time ranges. Verify a fresh arm, healthy start, manual and automatic stop, the actual event schema, browser background behavior and selected-window contents on Windows. Check a fight, a global objective and the fixed lane sample. Include a no-event game and a reconnect. See the [pilot guide](desktop-pilot.txt). This does not resolve the hardware, OBS, crash recovery or registration work in M2.
+
 ## M2 · Automate capture and synchronization
 
 Use authenticated OBS control, manual arming and a game-window-only source. Collect allowed events and clock anchors. Support manual bookmarks, reconnects, crash recovery, partial recordings and storage limits. Read local ranges immediately. Add one optional comparison if the time budget permits.

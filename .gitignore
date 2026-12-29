@@ -39,3 +39,6 @@ Thumbs.db
 *.db-journal
 ranklab*.json
 /.codex/
+
+*.markers.json
+__pycache__/

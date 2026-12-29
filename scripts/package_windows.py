@@ -32,7 +32,7 @@ def notices():
 def package(platform):
     apple = platform == "macos-arm64"
     ENV.update(GOOS="darwin" if apple else "windows", GOARCH="arm64" if apple else "amd64")
-    archive = ROOT / "dist" / f"RankLab-v0.3.0-{platform}.zip"
+    archive = ROOT / "dist" / f"RankLab-v0.4.0-{platform}.zip"
     archive.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / ("RankLab.command" if apple else "RankLab.exe")

@@ -17,7 +17,7 @@
 <main class="wrap">
   <p id="error" role="alert" hidden></p>
   <div id="captureStatus" hidden role="status"></div>
-  <div id="clipBar" class="row" hidden><button id="useClip">Review recording</button><button id="saveClip">Download video</button><button id="discardClip">Discard copy</button></div>
+  <div id="clipBar" class="row" hidden><button id="useClip">Review recording</button><button id="saveClip">Download video</button><button id="saveIndex" hidden>Save review markers</button><button id="discardClip">Discard copy</button></div>
   <section id="practice" hidden>
     <div id="recap" class="narrow panel" hidden>
       <small>Before you queue</small>
@@ -70,6 +70,12 @@
               <button id="mark">Mark decision</button><button id="lead" disabled>Watch lead-up</button><button id="after" disabled>Watch outcome</button><button id="frames" hidden>Preview frames</button><button id="remove">Remove</button>
             </div>
             <p id="mediaInfo" role="status">No recording? You can review from memory.</p>
+            <section id="moments" hidden>
+              <div class="row heading"><strong>Review moments</strong><button id="loadIndex" type="button">Load markers</button></div>
+              <input type="file" id="indexFile" accept=".json" hidden>
+              <p id="indexHint" role="status"></p>
+              <div id="suggestions"></div>
+            </section>
             <div id="timeline" hidden><label for="seek">Decision point</label><output id="position"></output><input id="seek" type="range" min="0" step="0.1" value="0"></div>
           </div>
         </div>
@@ -153,7 +159,11 @@
     <p>Choose the League game window in the browser picker. Confirm the preview before recording. RankLab rejects tabs and entire screens. Audio is off.</p>
     <video id="source" autoplay muted playsinline hidden></video>
     <p id="recordMessage" role="status">Keep this tab open. Recording stops at about 1 GB or 45 minutes. Download the video before closing this page.</p>
-    <div class="row"><button id="cancelCapture">Cancel</button><button class="primary" id="chooseWindow">Choose window</button><button class="primary" id="begin" hidden>Start recording</button></div>
+    <div id="automatic" hidden>
+      <label><input type="checkbox" id="auto"> Follow one League game</label>
+      <p>After you confirm the window, wait for League’s local API, start recording and stop at game end. Review markers appear after recording. Nothing is uploaded.</p>
+    </div>
+    <div class="row"><button id="cancelCapture">Cancel</button><button class="primary" id="chooseWindow">Choose window</button><button id="beginNow" hidden>Record manually</button><button class="primary" id="begin" hidden>Start recording</button></div>
   </dialog>
   <dialog id="frameDialog">
     <small>Local image export</small>

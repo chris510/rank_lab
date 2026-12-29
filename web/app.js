@@ -1,3 +1,4 @@
+import {moments} from './moments.mjs';
 import {browserOnly, browserJournal} from './storage.mjs';
 import {recorder} from './recorder.mjs';
 import {framePreview} from './frames.mjs';
@@ -26,7 +27,7 @@ if (browserOnly) {
   set('storage','This browser');
   set('locationText','Completed sessions are stored in this browser profile only. This journal is separate from the desktop app. Clearing browser data removes it. Export JSON before clearing storage. Videos stay on this device.');
 }
-recorder(openFile, download);
+recorder(openFile, download, !browserOnly);
 
 function failure(err) {
   set('error', err.message);
@@ -122,6 +123,13 @@ $('games').onchange = () => {
 
 // Video times are independent of the in-game clock.
 const video = $('video');
+const suggestions = moments(point => {
+  if (!media || !$('reflection').hidden) return;
+  stopPreview();
+  video.pause();
+  video.currentTime = point.VideoMS / 1000;
+  markDecision(point.VideoMS);
+}, clock);
 const previewFrames = framePreview($('frameDialog'), download);
 $('frames').onclick = () => previewFrames(video, evidence);
 const emptyMessage = $('mediaInfo').textContent;
@@ -151,6 +159,7 @@ function stopPreview() {
 }
 function resetMedia(message = emptyMessage) {
   stopPreview();
+  suggestions.clear();
   unload(video);
   media = null;
   evidence = null;
@@ -189,7 +198,7 @@ video.ontimeupdate = () => {
   $('seek').value = video.currentTime;
   set('position', clock(video.currentTime*1000) + ' / ' + clock(duration(video)));
 };
-function openFile(file) {
+function openFile(file, index) {
   if (!file || !$('reflection').hidden) return;
   resetMedia('Opening local recording…');
   show('empty', false);
@@ -205,6 +214,7 @@ function openFile(file) {
     if (video.src !== url) return;
     if (!video.videoWidth || !Number.isFinite(ms) || ms <= 0 || ms > 86400000) return fail();
     media = {Name: file.name, DurationMS: ms};
+    if (!browserOnly) suggestions.load(file, ms, index);
     $('seek').max = ms / 1000;
     $('seek').value = 0;
     show('timeline', true);
@@ -228,7 +238,9 @@ $('mark').onclick = () => {
     set('mediaInfo', 'Seek and mark the decision again.');
     return;
   }
-  const point = Math.round(video.currentTime * 1000);
+  markDecision(Math.round(video.currentTime * 1000));
+};
+function markDecision(point) {
   if (point >= media.DurationMS) {
     set('mediaInfo', 'Choose a decision before the end of the recording.');
     return;
@@ -295,6 +307,7 @@ $('next').onclick = () => {
   $('mark').disabled = true;
   show('next', false);
   show('thinking', false);
+  suggestions.clear();
   set('originalText',value('choice'));
   $('decision').classList.add('second');
   $('record').disabled = true;

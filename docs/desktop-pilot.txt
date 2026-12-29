@@ -1,4 +1,4 @@
-RankLab v0.3.0  /  personal pilot
+RankLab v0.4.0  /  personal pilot
 
 Extract the ZIP. On Windows x64 open RankLab.exe. On an Apple silicon
 Mac open RankLab.command. Keep the terminal open. If the browser does
@@ -14,14 +14,33 @@ Start with Practice and pick a champion and focus. For a test, review
 the first comparable trade between minutes 3 and 8, even in wins.
 An empty Journal offers a sample with synthetic data.
 
-To record, try a short unranked test first. Choose Record window in a
-supported desktop browser. Select the game window, confirm the preview,
-then start. Only a single window is accepted. There is no audio or Riot
-integration. Use Stop recording, download the file to keep it and choose
-Review recording. The experimental memory buffer stops near 1 GB or 45
-minutes. Do not close or refresh the tab before downloading. A crash or
-a closed tab can lose the recording. Check the saved file for black frames
-and compare performance before relying on this for ranked games.
+Try a short Practice Tool session first. Open RankLab on the same PC
+as League. Start the game and wait until the game window exists.
+Choose Record window, select only that window and check the preview.
+Audio is off. Do not select the launcher or a different window.
+
+For the desktop experiment, enable Follow one League game and choose
+Arm for one game. This lets RankLab read the local game clock and events.
+It waits up to three minutes for a verified local game connection. Use
+Record manually if it cannot connect. Stop recording works at any time.
+Automatic mode stops on a detected end, shared window closing, clock
+reset, 60 seconds without game data or the recording cap. If the app
+loses its local server connection, use Stop recording yourself.
+
+After the match, download the video and save any review markers before
+closing the tab. Select a proposed pause point or mark one yourself.
+Fight and objective markers pause about eight seconds before the event.
+The lane sample targets 5:00 game time, even when nothing goes wrong.
+Check timestamps against the visible game clock. Markers can drift.
+To revisit the same video later, open it, then choose Load markers
+and select the matching .markers.json. Keep the original filename.
+
+The experimental buffer stops around 1 GB or 45 minutes. A crash or
+tab close can lose unsaved footage. Check the video for black frames,
+test seeking and compare performance before relying on it in ranked play.
+Live Client data and capture have been tested with synthetic fixtures only.
+Keep this build for personal testing. No Riot registration or audit
+has been completed as part of this build.
 
 You can also open an existing local recording or use notes alone.
 Choose a decision, mark it, and replay the lead-up. Answer before

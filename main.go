@@ -72,11 +72,16 @@ func main() {
 }
 
 func app(db *sql.DB, host, key string) http.Handler {
+	return appWithTracker(db, host, key, &tracker{read: leagueReader()})
+}
+
+func appWithTracker(db *sql.DB, host, key string, league *tracker) http.Handler {
 	root, err := fs.Sub(assets, "web")
 	if err != nil {
 		panic(err)
 	}
 	files := http.FileServer(http.FS(root))
+
 	html, err := fs.ReadFile(root, "index.html")
 	if err != nil {
 		panic(err)
@@ -93,16 +98,20 @@ func app(db *sql.DB, host, key string) http.Handler {
 			return
 		}
 		switch r.URL.Path {
-		case "/sessions":
+		case "/sessions", "/league":
 			if r.Header.Get("X-RankLab") != key || (r.Method != "GET" && r.Header.Get("Origin") != "http://"+host) {
 				http.Error(w, "Forbidden", 403)
+				return
+			}
+			if r.URL.Path == "/league" {
+				league.ServeHTTP(w, r)
 				return
 			}
 			journalAPI(w, r, db)
 		case "/":
 			h.Set("Content-Type", "text/html; charset=utf-8")
 			io.WriteString(w, page)
-		case "/app.js", "/progress.mjs", "/frames.mjs", "/recorder.mjs", "/storage.mjs":
+		case "/app.js", "/progress.mjs", "/frames.mjs", "/recorder.mjs", "/storage.mjs", "/moments.mjs":
 			h.Set("Content-Type", "text/javascript; charset=utf-8")
 			files.ServeHTTP(w, r)
 		case "/styles.css", "/ridge.svg":
