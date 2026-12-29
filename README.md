@@ -4,7 +4,9 @@ A private practice journal for League of Legends. After one or two games, review
 
 ## Run v0.4 on Windows or macOS
 
-Extract the ZIP for Windows x64 or Apple silicon macOS. Open `RankLab.exe` on Windows or `RankLab.command` on Mac. These are experimental builds without publisher signatures or Apple notarization. It includes the UI and SQLite driver. Keep the console open and use the browser tab it opens. See the [pilot guide](docs/desktop-pilot.txt) for a quick walkthrough.
+**Windows first run** — Follow the [Windows setup and six-minute recording check](docs/windows-pilot.txt) for the archive checksum, expected game clock, troubleshooting and optional separate test journal.
+
+Extract the ZIP for Windows x64 or Apple silicon macOS. Open `RankLab.exe` on Windows or `RankLab.command` on Mac. These are experimental builds without publisher signatures or Apple notarization. Each includes the UI and SQLite driver. Keep the console open and use the browser tab it opens. See the [pilot guide](docs/desktop-pilot.txt) for a quick walkthrough.
 
 ### Build from source
 

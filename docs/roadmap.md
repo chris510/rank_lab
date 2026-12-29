@@ -17,7 +17,7 @@ In parallel, [issue #2](https://github.com/chris510/rank_lab/issues/2) covers Wi
 - Keep the answer hidden during next-session free recall. Record recall separately from execution. Log applied, missed, no opportunity or unclear.
 - Persist completed sessions across restarts. Support export and deletion. Keep personal data out of the repo.
 
-The v0.2 pilot adds optional reviewed-game context, a personal matchup notebook, repeated cue histories, filtered comparisons and manual text and image exports. See the [Windows guide](windows-pilot.txt). These features rely on the player to select and judge the moment. Automatic inference and capture remain outside M1.
+The v0.2 pilot adds optional reviewed-game context, a personal matchup notebook, repeated cue histories, filtered comparisons and manual text and image exports. These features rely on the player to select and judge the moment. Automatic inference and capture remain outside M1.
 
 **Exit** requires a repeatable two-session test, a usable offline workflow and measured pilot results. If reviews take too long, address seeking and entry friction first. If recall is low, shorten or refine the cue.
 
@@ -27,7 +27,7 @@ Ship a shared review and journal UI for Windows x64, Apple silicon and a private
 
 ## v0.4 · Desktop automatic pilot
 
-The shared window recorder can now follow a single match via the local game API and propose time ranges. Verify a fresh arm, healthy start, manual and automatic stop, the actual event schema, browser background behavior and selected-window contents on Windows. Check a fight, a global objective and the fixed lane sample. Include a no-event game and a reconnect. See the [pilot guide](desktop-pilot.txt). This does not resolve the hardware, OBS, crash recovery or registration work in M2.
+The shared window recorder can now follow a single match via the local game API and propose time ranges. Verify a fresh arm, healthy start, manual and automatic stop, the actual event schema, browser background behavior and selected-window contents on Windows. Check a fight, a global objective and the fixed lane sample. Include a no-event game and a reconnect. See the [Windows setup and first game](windows-pilot.txt) or the [desktop guide](desktop-pilot.txt). This does not resolve the hardware, OBS, crash recovery or registration work in M2.
 
 ## M2 · Automate capture and synchronization
 

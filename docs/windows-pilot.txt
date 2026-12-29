@@ -1,30 +1,111 @@
-RankLab v0.2.0  /  Windows x64 personal pilot
+RankLab v0.4.0 | Windows x64 setup and first game
 
-1. Extract the ZIP. Run RankLab.exe. This is an unsigned pilot build.
-   If you prefer, build from source at https://github.com/chris510/rank_lab.
-2. Keep the console open. If no tab opens, paste the printed loopback address
-   into Edge or Chrome. To stop the app press Ctrl+C in the console.
-3. Pick your champion and one focus before you queue. Start with the same
-   champion for five sessions. After one or two games, choose one decision.
-   Try the first comparable trade between minutes 3 and 8, even in wins.
-4. Use notes alone or open a recording you made separately. RankLab does
-   not record your game, read the League client or upload anything.
-   Try H.264 MP4. Seek just before the action, mark it and watch the lead-up.
-5. Write your decision, then review the outcome. Save what you noticed and
-   one short cue. Opponent, CS at 10 minutes, result and self-rating are
-   optional. They only describe the one game you reviewed.
-6. Next session, try to remember the cue before revealing it. After playing,
-   log whether you used it. Choose No opportunity or Unclear when appropriate.
-   Use last cue lets you keep the same habit for the same champion and focus.
-7. After a week, select Journal, Last 7 days, Prepare review report.
-   Edit out private information and download the text. To discuss a play,
-   preview and save frames after revealing the outcome or after reopening
-   the original in Journal. Images can include chat and player names.
-   Inspect them before sharing. You choose which files to share yourself.
+Use one Windows PC for League and RankLab. Start with current Edge or
+Chrome. The desktop app opens a local tab. The hosted site cannot follow
+the game. The two journals are separate.
 
-Your saved sessions live in %APPDATA%\RankLab\ranklab.sqlite. Drafts last
-only in this tab. Data and exports are unencrypted. Back up the RankLab
-folder with the app stopped before transferring to another PC. The JSON
-export is for inspection. The app does not import JSON.
-Keep your original recordings if you plan to review them later. Erasing
-the journal leaves original videos and downloaded exports on disk.
+1. Get ready
+
+  * Extract RankLab-v0.4.0-windows-x64.zip to a folder you control.
+    The pilot is unsigned. If Windows blocks it, keep protections on and
+    use the source build in README.md. Check that the archive is the one
+    you intended to download. For the original pilot ZIP, PowerShell in
+    the download folder can check the SHA-256 digest with
+
+    Get-FileHash .\RankLab-v0.4.0-windows-x64.zip -Algorithm SHA256
+
+    96996D6450D4A5656063FF2D18567E068E1D96AE8DEB0A24C289B452FA472920
+
+    This digest identifies the original ZIP only. Repackaging changes it.
+    The SHA-256 digest of the included RankLab.exe is
+    7149D27D3AC309EA6709154F24C79CC8D9D6C5B35C3F6F7DFC890CFA9E025DE3
+
+  * Run RankLab.exe for your normal journal. To keep test notes separate,
+    launch it this way from PowerShell in the extracted folder instead
+
+    .\RankLab.exe -data "$env:LOCALAPPDATA\RankLab-Pilot"
+
+    Repeat that command to revisit the test journal. Keep the console
+    open for either launch method. If the tab does not open,
+    paste the exact http://127.0.0.1 address and port printed there into
+    Edge or Chrome. Look for "On this device" in the header. The port can
+    change each launch. No firewall exception or certificate install is
+    part of setup. No administrator access, Go, OBS, FFmpeg, separate
+    database, CUDA, Riot API key or AI subscription is needed for the ZIP.
+
+  * Allow enough memory and free space for your test. The browser buffers
+    video until about 1 GB or 45 minutes, whichever comes first. At the
+    requested 3.5 Mbps, expect roughly 160 MB for six minutes. Real sizes
+    vary. Downloads are separate from the journal. Leave space for both
+    recordings if you plan two games.
+
+2. Try one six-minute Practice Tool game
+
+  * Use a disposable practice game before ranked. Start RankLab first.
+    In League, try Borderless if exclusive fullscreen gives a black
+    preview. Note how the game feels and its FPS before capture.
+
+  * When the actual game window exists, ideally before game minute 1,
+    select Record window. Check Follow one League game, then Choose window.
+    Select the League game itself. Avoid the launcher, lobby, browser
+    tabs and whole desktop. Inspect the preview. Video can show names
+    and chat. Audio is disabled. Choose Arm for one game.
+
+  * Verify that the status progresses from waiting to recording and
+    League connected. The picker and confirmation are required for each
+    new game. Give the game clock time to cross 5:00 normally. Avoid
+    pausing, fast-forwarding and restarting during this baseline test.
+    The fixed checkpoint needs valid clock samples on both sides.
+
+  * At about 6:00 finish the game or select Stop recording. For an
+    automatic-stop test, leave the tab open while the game ends. If
+    tracking is lost, use Stop recording. Do not close the tab first.
+
+  * Select Download video and Save review markers if available. Wait
+    for both downloads to finish. Preserve the original video name.
+    Closing or reloading the tab can lose unsaved footage. The journal
+    stores notes and a marker, not the video or all suggested moments.
+
+3. Verify the result
+
+  * Play the video. Confirm that the game is visible, with no unrelated
+    desktop or audio. Choose Lane checkpoint and check that the recorded
+    game clock shows about 5:00. The file timestamp may be different.
+    Fight and objective suggestions target roughly eight seconds BEFORE
+    their events. Empty suggestions are possible when data is missing.
+    Use Adjust marker to correct drift. Note timing error, FPS change,
+    stutter, black frames or missing audio isolation.
+
+  * Choose Watch lead-up. Write one decision, reveal the outcome and save
+    one cue. Stop RankLab with Ctrl+C in its console. Relaunch it and
+    verify that Practice asks for the saved cue. In Journal, choose
+    Reopen original video and select the file you downloaded. To reload
+    all suggestions, use Open recording in Practice, then Load markers
+    with its .markers.json file.
+
+Troubleshooting
+
+  * No Follow one League game option? Check the address and version.
+    Launch the desktop executable instead of the hosted site.
+  * Still waiting? Make sure a game is actually running on this machine.
+    The recorder waits up to three minutes. Choose Record manually or
+    cancel. To check whether the game port is listening during play,
+    run this optional PowerShell command
+
+    Test-NetConnection -ComputerName 127.0.0.1 -Port 2999 -InformationLevel Quiet
+
+    True confirms only TCP reachability. It does not verify TLS or
+    event data. Keep TLS verification enabled and never expose this
+    port to the network. If tracking still fails, capture manually.
+  * Black video or dropped frames? Stop the test. Check the selected
+    window, try Borderless, keep the game visible and compare a short
+    recording in the other browser. Existing footage and notes work
+    without the live connection.
+  * No saved cue? Check the Windows user and data directory. Default
+    storage is %APPDATA%\RankLab\ranklab.sqlite. To back up, stop the
+    app first and copy the RankLab folder plus any videos and marker
+    files you want to keep. The JSON export is for inspection only.
+
+Record only observations and counts in issue #2. Keep personal files,
+screenshots, chat and names private. The Windows game and GPU checks
+remain unverified. Riot registration and audit have not been completed.
